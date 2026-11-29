@@ -2402,7 +2402,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='29.11.2026 19:42';
+var APPV='29.11.2026 21:28';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -10945,7 +10945,7 @@ if(typeof SCR==='object'&&SCR.agent&&typeof SCR.agent.b==='function'){
 })();
 // p51 (29.11): правки по замечаниям Кати — без подписи «ярлык» на кнопке
 // в шапке и на стартовой плитке; постер фильма на «О нас» целиком,
-// рамка по постеру, крупнее подпись. Не правит p6_auth_ui / p8 / p11 / p13 / p14.
+// рамка по обрезанному постеру (без размытых полос), крупнее подпись. Не правит p6_auth_ui / p8 / p11 / p13 / p14.
 // Тексты формулировок не меняет.
 (function(){
 if(document.getElementById('n29-p51-css'))return;
@@ -10965,10 +10965,10 @@ st.textContent=`
   #ai-float.ai-btn .ai-ic{width:36px;height:36px}
 }
 
-/* «О нас»: весь постер в рамке, без пустого поля, подпись крупнее */
+/* «О нас»: обрезанный вертикальный постер без размытых полос (1080×1076) */
 .ab-film{
-  aspect-ratio:9/16!important;
-  width:min(100%, calc(62vh * 9 / 16))!important;
+  aspect-ratio:1080/1076!important;
+  width:min(100%, calc(70vh * 1080 / 1076))!important;
   max-height:none!important;
   height:auto!important;
   margin-left:auto!important;
@@ -10996,11 +10996,28 @@ st.textContent=`
   line-height:1.3;
   font-weight:650
 }
+/* подпись «Смотреть фильм»: ниже кнопки, над слоганом, не на логотипе */
+.ab-playt{
+  position:absolute;
+  left:50%;
+  bottom:20%;
+  transform:translateX(-50%);
+  margin:0;
+  white-space:nowrap;
+  text-shadow:0 1px 2px rgba(30,47,74,.9),0 0 10px rgba(30,47,74,.7)
+}
 @media (min-width:700px){
   .ab-film{
     aspect-ratio:1920/1098!important;
     width:min(100%, calc(min(52vh, 440px) * 1920 / 1098))!important;
     max-height:none!important
+  }
+  .ab-playt{
+    position:static;
+    left:auto;
+    bottom:auto;
+    transform:none;
+    text-shadow:none
   }
 }
 `;
@@ -11015,18 +11032,38 @@ function p51stripCap(){
     if(t&&!b.getAttribute('aria-label'))b.setAttribute('aria-label',t);
   });
 }
+function p51vpUrl(){
+  try{
+    const u=new URL(location.href);
+    let path=u.pathname||'/';
+    const last=path.split('/').pop();
+    if(last&&/\.[a-zA-Z0-9]+$/.test(last))path=path.slice(0,path.length-last.length);
+    else if(!path.endsWith('/'))path+='/';
+    return new URL('film_poster_vertical_crop.jpg?v=1',u.origin+path).href;
+  }catch(e){return 'film_poster_vertical_crop.jpg?v=1'}
+}
+function p51isVertPoster(src){
+  return /film_poster_vertical/i.test(String(src||''));
+}
 function p51injectPoster(){
+  const crop=p51vpUrl();
   document.querySelectorAll('.ab-film').forEach(function(box){
-    if(box.querySelector('.ab-poster'))return;
     const v=box.querySelector('video.ab-vid');
-    const src=v&&(v.getAttribute('poster')||v.poster);
-    if(!src)return;
-    const img=document.createElement('img');
-    img.className='ab-poster';
-    img.src=src;
-    img.alt='';
-    img.setAttribute('aria-hidden','true');
-    box.insertBefore(img, box.firstChild);
+    let src=v&&(v.getAttribute('poster')||v.poster)||'';
+    if(!src||p51isVertPoster(src)){
+      src=crop;
+      if(v){v.setAttribute('poster',src);try{v.poster=src}catch(e){}}
+    }
+    let img=box.querySelector('.ab-poster');
+    if(!img){
+      img=document.createElement('img');
+      img.className='ab-poster';
+      img.alt='';
+      img.setAttribute('aria-hidden','true');
+      box.insertBefore(img,box.firstChild);
+    }
+    if(!img.src||p51isVertPoster(img.src)||p51isVertPoster(src))img.src=crop;
+    else if(!img.getAttribute('src'))img.src=src;
   });
 }
 function p51after(){
@@ -11049,9 +11086,13 @@ if(typeof SCR==='object'&&SCR.about&&typeof SCR.about.b==='function'&&!SCR.about
   const b0=SCR.about.b;
   SCR.about.b=function(){
     let h=b0.apply(this,arguments);
+    const crop=p51vpUrl();
     return String(h||'').replace(
       /(<div class="ab-film">)\s*(<video class="ab-vid" poster=")([^"]+)(")/,
-      '$1<img class="ab-poster" src="$3" alt="" aria-hidden="true">$2$3$4'
+      function(_,a,b,src,d){
+        const p=/film_poster_vertical/i.test(src)?crop:src;
+        return a+'<img class="ab-poster" src="'+p+'" alt="" aria-hidden="true">'+b+p+d;
+      }
     );
   };
   SCR.about.b.__p51=1;
