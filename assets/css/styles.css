@@ -1127,21 +1127,24 @@ p.card__hook,.post-card p.card__hook,article p.card__hook{margin:.6rem 0 .6rem!i
 }
 .post-item.is-hidden { display: none; }
 
-/* Narrow vertical reel player and CTA kicker on Полезное article pages */
+/* Vertical reel: 9:16 frame, ~80vh on desktop, full column width on mobile */
 .article__figure--reel {
   display: flex;
   justify-content: center;
   margin: 1.6rem auto;
-  max-width: 20.5rem;
+  width: min(100%, calc(80vh * 9 / 16));
+  max-width: 100%;
 }
 .article__reel {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 9 / 16;
+  object-fit: cover;
   border-radius: var(--radius);
   box-shadow: 0 14px 36px rgba(30, 47, 74, 0.12);
   background: var(--dusk-deep);
+  border: 1px solid rgba(201, 164, 106, 0.35);
 }
 .article-cta__kicker {
   margin: 0 0 0.35rem;
