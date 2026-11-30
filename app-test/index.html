@@ -2402,7 +2402,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='30.11.2026 12:45';
+var APPV='30.11.2026 12:53';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -11118,7 +11118,7 @@ if(window.__p52)return;window.__p52=1;
 try{
   if(!document.getElementById('n29-p52-css')){
     const st=document.createElement('style');st.id='n29-p52-css';
-    st.textContent='.p52-lead{font-size:13px;line-height:1.45;margin:6px 0 8px}.p52-objsum .p52-lead{margin:4px 0 0}';
+    st.textContent='.p52-lead{font-size:13px;line-height:1.45;margin:6px 0 8px}.p52-objsum .p52-lead{margin:4px 0 0}.p52-range{display:flex;gap:8px;align-items:flex-end;flex-wrap:nowrap;margin:2px 0 8px}.p52-range>div{flex:1 1 0;min-width:0}.p52-range .p52-sub{display:block;font-size:11px;line-height:1.2;margin:0 0 3px}.p52-obj .p52-range input{width:100%;max-width:100%;box-sizing:border-box}';
     document.documentElement.appendChild(st);
   }
 }catch(e){}
@@ -11137,6 +11137,41 @@ function p52fmt(n){
   if(!n)return '';
   try{if(typeof fmt==='function')return fmt(n)}catch(e){}
   return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₽';
+}
+function p52numDec(v){
+  const s=String(v==null?'':v).replace(/\s/g,'').replace(',','.');
+  const n=parseFloat(s);
+  return isFinite(n)&&n>0?n:0;
+}
+function p52mlnPart(n){
+  n=p52num(n);
+  if(!n)return '';
+  return (Math.round(n/1e5)/10).toLocaleString('ru-RU');
+}
+function p52priceTxt(lo,hi){
+  const a=p52num(lo),b=p52num(hi);
+  if(a&&b&&a!==b){
+    if(a>=1e6&&b>=1e6)return p52mlnPart(a)+'–'+p52mlnPart(b)+' млн ₽';
+    const fa=p52fmt(a).replace(/\s*₽$/,'');
+    return fa+'–'+p52fmt(b);
+  }
+  const n=a||b;
+  if(!n)return '';
+  if(n>=1e6)return p52mlnPart(n)+' млн ₽';
+  return p52fmt(n);
+}
+function p52areaTxt(lo,hi){
+  const a=p52numDec(lo),b=p52numDec(hi);
+  const f=function(n){return String(n).replace('.',',')};
+  if(a&&b&&a!==b)return f(a)+'–'+f(b)+' м²';
+  const n=a||b;
+  return n?f(n)+' м²':'';
+}
+function p52floorTxt(lo,hi){
+  const a=p52num(lo),b=p52num(hi);
+  if(a&&b&&a!==b)return 'этаж '+a+'–'+b;
+  const n=a||b;
+  return n?'этаж '+n:'';
 }
 
 // --- 1. чип «Новостройка (ДДУ)» только у «Купить» / «Продать и купить другое» ---
@@ -11211,10 +11246,11 @@ function p52cleanMoney(){
 }
 function p52moneyNote(){
   const bud=p52num(A&&A.xbud);
-  const price=p52num(p52get().price);
+  const o=p52get();
+  const price=p52priceTxt(o.priceLo||o.price,o.priceHi);
   const bits=[];
   if(bud)bits.push('Бюджет, который вы указали на старте: '+p52fmt(bud)+'.');
-  if(price)bits.push('Цена квартиры, которую вы указали: '+p52fmt(price)+'.');
+  if(price)bits.push('Цена квартиры, которую вы указали: '+price+'.');
   if(!bits.length)return '';
   return '<div class="p52-lead p52-money">'+bits.join(' ')+' В поле «Добавлю свои деньги» укажите только сумму, которую вносите сами, а не весь бюджет.</div>';
 }
@@ -11222,10 +11258,17 @@ const DDU_CARD_OLD='Если сначала нужно продать своё �
 const DDU_CARD_NEW='Если сначала нужно продать своё жильё, выберите на старте цель «Продать и купить другое». Покупку новостройки лучше вести целью «Купить новостройку» — там полный путь из 8 этапов, с проверкой дома и застройщика.';
 
 // --- 3. выбор объекта на этапе 2 ---
+function p52migRanges(o){
+  if(!o||typeof o!=='object')return o;
+  ['floor','area','price'].forEach(function(k){
+    if(o[k]&&!o[k+'Lo']&&!o[k+'Hi'])o[k+'Lo']=o[k];
+  });
+  return o;
+}
 function p52get(){
   if(typeof A!=='object'||!A)return {};
   if(!A.nbobj||typeof A.nbobj!=='object')A.nbobj={};
-  return A.nbobj;
+  return p52migRanges(A.nbobj);
 }
 function p52set(k,v){
   const o=p52get();
@@ -11249,7 +11292,13 @@ function p52inp(k,ph,mode){
 }
 function p52hasObj(){
   const o=p52get();
-  return !!(o.jk||o.dev||o.addr||o.url||o.rooms||o.floor||o.area||o.price);
+  return !!(o.jk||o.dev||o.addr||o.url||o.rooms||o.floor||o.floorLo||o.floorHi||o.area||o.areaLo||o.areaHi||o.price||o.priceLo||o.priceHi);
+}
+function p52range(k,mode){
+  return '<div class="p52-range">'+
+    '<div><span class="p52-sub">от</span>'+p52inp(k+'Lo','',mode)+'</div>'+
+    '<div><span class="p52-sub">до</span>'+p52inp(k+'Hi','',mode)+'</div>'+
+    '</div>';
 }
 function p52form(){
   const o=p52get();
@@ -11262,9 +11311,10 @@ function p52form(){
     '<div class="lbl">Ссылка на карточку дома на наш.дом.рф</div>'+p52inp('url','https://наш.дом.рф/…')+
     '<div class="p52-lead" style="margin-top:8px">Квартира — по желанию. Комнатность подставили со старта, её можно изменить.</div>'+
     '<div class="lbl">Комнатность</div>'+p52rooms()+
-    '<div class="row" style="margin-top:8px"><div><div class="lbl">Этаж</div>'+p52inp('floor','','numeric')+'</div>'+
-    '<div><div class="lbl">Площадь, м²</div>'+p52inp('area','','decimal')+'</div></div>'+
-    '<div class="lbl">Цена, ₽</div>'+p52inp('price','','numeric')+
+    '<div class="p52-lead" style="margin-top:8px">Если квартира уже выбрана, достаточно одного значения.</div>'+
+    '<div class="lbl">Этаж</div>'+p52range('floor','numeric')+
+    '<div class="lbl">Площадь, м²</div>'+p52range('area','decimal')+
+    '<div class="lbl">Цена, ₽</div>'+p52range('price','numeric')+
     '</div>';
 }
 function p52sum(){
@@ -11276,9 +11326,9 @@ function p52sum(){
   const flat=[];
   if(o.rooms&&XT_LAB[o.rooms])flat.push(XT_LAB[o.rooms]);
   else if(o.rooms)flat.push(o.rooms);
-  if(o.floor)flat.push('этаж '+o.floor);
-  if(o.area)flat.push(String(o.area).replace(/\s/g,'')+' м²');
-  if(o.price&&p52num(o.price))flat.push(p52fmt(o.price));
+  const fl=p52floorTxt(o.floorLo||o.floor,o.floorHi);if(fl)flat.push(fl);
+  const ar=p52areaTxt(o.areaLo||o.area,o.areaHi);if(ar)flat.push(ar);
+  const pr=p52priceTxt(o.priceLo||o.price,o.priceHi);if(pr)flat.push(pr);
   let url='';
   if(o.url&&/^https?:\/\//i.test(String(o.url).trim())){
     url='<div class="p52-lead"><a href="'+p52esc(String(o.url).trim())+'" target="_blank" rel="noopener">Карточка дома на наш.дом.рф</a></div>';
@@ -11343,7 +11393,7 @@ try{
   if(typeof show==='function'&&!show.__p52){
     const sh=show;
     show=function(){
-      try{p52stripBlt();p52migDdu();p52cleanMoney()}catch(e){}
+      try{p52stripBlt();p52migDdu();p52cleanMoney();p52get()}catch(e){}
       return sh.apply(this,arguments);
     };
     show.__p52=1;
