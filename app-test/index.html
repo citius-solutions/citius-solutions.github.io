@@ -2402,7 +2402,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='29.11.2026 21:28';
+var APPV='30.11.2026 12:45';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -11108,6 +11108,247 @@ if(typeof show==='function'){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',p51after);
 else setTimeout(p51after,0);
 window.p51after=p51after;
+})();
+// p52 (30.11): новостройка — убрать чип «Новостройка (ДДУ)» у цели «Купить»
+// (полный путь только через «Купить новостройку»); миграция черновика Купить+ДДУ;
+// свои деньги не подменяются примером 20 000 000; выбор ЖК на этапе 2 и краткое
+// резюме на следующих этапах. Не правит p6_auth_ui / p8 / p11 / p13 / p14.
+(function(){
+if(window.__p52)return;window.__p52=1;
+try{
+  if(!document.getElementById('n29-p52-css')){
+    const st=document.createElement('style');st.id='n29-p52-css';
+    st.textContent='.p52-lead{font-size:13px;line-height:1.45;margin:6px 0 8px}.p52-objsum .p52-lead{margin:4px 0 0}';
+    document.documentElement.appendChild(st);
+  }
+}catch(e){}
+
+function p52esc(s){
+  try{if(typeof hq==='function')return hq(s)}catch(e){}
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function p52num(v){
+  try{if(typeof num==='function'){const n=num(v);if(n)return n}}catch(e){}
+  const n=parseInt(String(v==null?'':v).replace(/[^\d]/g,''),10);
+  return n>0?n:0;
+}
+function p52fmt(n){
+  n=p52num(n);
+  if(!n)return '';
+  try{if(typeof fmt==='function')return fmt(n)}catch(e){}
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₽';
+}
+
+// --- 1. чип «Новостройка (ДДУ)» только у «Купить» / «Продать и купить другое» ---
+const DDU_LAB='Новостройка (ДДУ)';
+const EXAMPLE_OWN=20000000; // подсказка поля «Бюджет на покупку», не введённая сумма
+const XT_LAB={st:'Студия','1':'1-комнатная','2':'2-комнатная','3':'3 и более комнат'};
+
+function p52stripBlt(){
+  try{
+    if(typeof BLT!=='undefined'&&Array.isArray(BLT)){
+      for(let i=BLT.length-1;i>=0;i--){
+        if(BLT[i]&&(BLT[i][0]==='new'||BLT[i][1]===DDU_LAB))BLT.splice(i,1);
+      }
+    }
+  }catch(e){}
+}
+
+function p52buyIsNew(){
+  if(!A)return false;
+  if(A.ltype==='new')return true;
+  try{if(typeof bLt==='function'&&bLt(0)==='new')return true}catch(e){}
+  try{if(typeof bGet==='function'&&bGet(0,'lt')==='new')return true}catch(e){}
+  return false;
+}
+function p52copyBuyToNew(){
+  try{
+    if(!A.xbud){
+      let b='';
+      try{if(typeof bGet==='function')b=bGet(0,'bbud')||''}catch(e){}
+      if(!b)b=A.bbud||'';
+      if(b)A.xbud=b;
+    }
+    if(!A.city){
+      try{if(typeof bCity==='function'&&bCity(0))A.city=bCity(0)}catch(e){}
+    }
+    if(!A.reg){
+      try{if(typeof bReg==='function'&&bReg(0))A.reg=bReg(0)}catch(e){}
+    }
+    try{
+      if((!A.xdist||!A.xdist.length)&&typeof bDist==='function'){
+        const d=bDist(0);if(d&&d.length)A.xdist=d.slice();
+      }
+    }catch(e){}
+    if(!A.xt){
+      let lr=A.lrooms;
+      try{if((!lr||!lr.length)&&typeof bGet==='function')lr=bGet(0,'lrooms')}catch(e){}
+      if(Array.isArray(lr)&&lr.length===1&&XT_LAB[lr[0]])A.xt=lr[0];
+    }
+  }catch(e){}
+}
+function p52migDdu(){
+  if(typeof A!=='object'||!A)return;
+  if(A.goal==='buy'&&p52buyIsNew()){
+    p52copyBuyToNew();
+    A.goal='new';
+    A.ltype='new';
+    try{if(typeof bSet==='function')bSet(0,'lt','')}catch(e){}
+    return;
+  }
+  if(A.goal==='alt'&&p52buyIsNew()){
+    if(A.ltype==='new')A.ltype='';
+    try{if(typeof bSet==='function')bSet(0,'lt','')}catch(e){}
+  }
+}
+
+// --- 2. свои деньги / ипотека: не подставлять пример 20 000 000 ---
+function p52cleanMoney(){
+  if(typeof A!=='object'||!A)return;
+  const bud=p52num(A.xbud);
+  if(p52num(A.own)===EXAMPLE_OWN&&bud&&bud!==EXAMPLE_OWN)A.own='';
+  if(p52num(A.mortsum)===EXAMPLE_OWN&&bud&&bud!==EXAMPLE_OWN)A.mortsum='';
+}
+function p52moneyNote(){
+  const bud=p52num(A&&A.xbud);
+  const price=p52num(p52get().price);
+  const bits=[];
+  if(bud)bits.push('Бюджет, который вы указали на старте: '+p52fmt(bud)+'.');
+  if(price)bits.push('Цена квартиры, которую вы указали: '+p52fmt(price)+'.');
+  if(!bits.length)return '';
+  return '<div class="p52-lead p52-money">'+bits.join(' ')+' В поле «Добавлю свои деньги» укажите только сумму, которую вносите сами, а не весь бюджет.</div>';
+}
+const DDU_CARD_OLD='Если сначала нужно продать своё жильё, выберите на старте цель «Продать и купить другое», а в покупке — «Новостройка (ДДУ)». Там есть оценка, продажа и порядок сделок с новостройкой.';
+const DDU_CARD_NEW='Если сначала нужно продать своё жильё, выберите на старте цель «Продать и купить другое». Покупку новостройки лучше вести целью «Купить новостройку» — там полный путь из 8 этапов, с проверкой дома и застройщика.';
+
+// --- 3. выбор объекта на этапе 2 ---
+function p52get(){
+  if(typeof A!=='object'||!A)return {};
+  if(!A.nbobj||typeof A.nbobj!=='object')A.nbobj={};
+  return A.nbobj;
+}
+function p52set(k,v){
+  const o=p52get();
+  o[k]=v;
+  try{if(typeof saveSt==='function')saveSt()}catch(e){}
+}
+window.p52set=p52set;
+window.p52setRoom=function(v){p52set('rooms',v);try{if(typeof show==='function'&&typeof cur==='string')show(cur,true)}catch(e){}};
+
+function p52rooms(){
+  const cur=p52get().rooms||(A&&A.xt)||'';
+  const opts=[['st','Студия'],['1','1-комнатная'],['2','2-комнатная'],['3','3 и более комнат']];
+  return '<div class="chips">'+opts.map(function(it){
+    return '<span class="'+(cur===it[0]?'on':'')+'" onclick="p52setRoom(\''+it[0]+'\')">'+it[1]+'</span>';
+  }).join('')+'</div>';
+}
+function p52inp(k,ph,mode){
+  const v=p52get()[k]||'';
+  const im=mode?' inputmode="'+mode+'"':'';
+  return '<input'+im+' value="'+p52esc(v)+'" placeholder="'+p52esc(ph||'')+'" oninput="p52set(\''+k+'\',this.value)">';
+}
+function p52hasObj(){
+  const o=p52get();
+  return !!(o.jk||o.dev||o.addr||o.url||o.rooms||o.floor||o.area||o.price);
+}
+function p52form(){
+  const o=p52get();
+  if(!(o.rooms)&&A&&A.xt&&XT_LAB[A.xt])o.rooms=A.xt;
+  return '<div class="f p52-obj"><div class="lbl">Ваш дом и квартира</div>'+
+    '<div class="p52-lead">Как искать: каталог новостроек на <a href="https://наш.дом.рф" target="_blank" rel="noopener">наш.дом.рф</a>, сайты застройщиков или раздел <a href="#" onclick="go(\'live\');return false">«Объекты»</a> в этом приложении.</div>'+
+    '<div class="lbl" style="margin-top:8px">Название ЖК</div>'+p52inp('jk','например, название комплекса')+
+    '<div class="lbl">Застройщик</div>'+p52inp('dev','название компании')+
+    '<div class="lbl">Адрес или корпус</div>'+p52inp('addr','улица, номер дома или корпуса')+
+    '<div class="lbl">Ссылка на карточку дома на наш.дом.рф</div>'+p52inp('url','https://наш.дом.рф/…')+
+    '<div class="p52-lead" style="margin-top:8px">Квартира — по желанию. Комнатность подставили со старта, её можно изменить.</div>'+
+    '<div class="lbl">Комнатность</div>'+p52rooms()+
+    '<div class="row" style="margin-top:8px"><div><div class="lbl">Этаж</div>'+p52inp('floor','','numeric')+'</div>'+
+    '<div><div class="lbl">Площадь, м²</div>'+p52inp('area','','decimal')+'</div></div>'+
+    '<div class="lbl">Цена, ₽</div>'+p52inp('price','','numeric')+
+    '</div>';
+}
+function p52sum(){
+  if(!p52hasObj())return '';
+  const o=p52get();
+  const line=[];
+  if(o.dev)line.push(o.dev);
+  if(o.addr)line.push(o.addr);
+  const flat=[];
+  if(o.rooms&&XT_LAB[o.rooms])flat.push(XT_LAB[o.rooms]);
+  else if(o.rooms)flat.push(o.rooms);
+  if(o.floor)flat.push('этаж '+o.floor);
+  if(o.area)flat.push(String(o.area).replace(/\s/g,'')+' м²');
+  if(o.price&&p52num(o.price))flat.push(p52fmt(o.price));
+  let url='';
+  if(o.url&&/^https?:\/\//i.test(String(o.url).trim())){
+    url='<div class="p52-lead"><a href="'+p52esc(String(o.url).trim())+'" target="_blank" rel="noopener">Карточка дома на наш.дом.рф</a></div>';
+  }else if(o.url){
+    url='<div class="p52-lead">'+p52esc(o.url)+'</div>';
+  }
+  return '<div class="card p52-objsum"><b>'+p52esc(o.jk||'Выбранный дом')+'</b>'+
+    (line.length?'<br>'+p52esc(line.join(' · ')):'')+
+    (flat.length?'<br>'+p52esc(flat.join(' · ')):'')+
+    url+
+    '<div class="p52-lead"><a href="#" class="gld" onclick="go(\'nn2\');return false">изменить</a></div></div>';
+}
+function p52injectAfterChrome(h,block){
+  if(!block)return h;
+  const mark='<div class="f"><div class="lbl">Проверьте дом на наш.дом.рф</div>';
+  const i=h.indexOf(mark);
+  if(i>=0)return h.slice(0,i)+block+h.slice(i);
+  const j=h.indexOf('<div class="f">');
+  if(j>=0)return h.slice(0,j)+block+h.slice(j);
+  return block+h;
+}
+function p52patchNn1(h){
+  p52cleanMoney();
+  h=String(h||'').split(DDU_CARD_OLD).join(DDU_CARD_NEW);
+  const note=p52moneyNote();
+  if(note){
+    const mark='<div class="f"><div class="lbl">Свои деньги и ипотека</div>';
+    const i=h.indexOf(mark);
+    if(i>=0)h=h.slice(0,i)+note+h.slice(i);
+    else h+=note;
+  }
+  return h;
+}
+
+function p52wrap(id,fn){
+  try{
+    if(!SCR||!SCR[id]||typeof SCR[id].b!=='function')return;
+    const o=SCR[id].b;
+    if(o.__p52)return;
+    SCR[id].b=function(){
+      try{p52migDdu();if(id==='nn1')p52cleanMoney()}catch(e){}
+      let h=o.apply(this,arguments);
+      try{h=fn(h)}catch(e){try{if(typeof logErr==='function')logErr('p52-'+id,e)}catch(x){}}
+      return h;
+    };
+    SCR[id].b.__p52=1;
+  }catch(e){}
+}
+
+p52stripBlt();
+p52migDdu();
+p52cleanMoney();
+
+p52wrap('s0a',function(h){return h});
+p52wrap('nn1',p52patchNn1);
+p52wrap('nn2',function(h){return p52injectAfterChrome(h,p52form())});
+['nn3','nn4','nn5','nn6','nn7','nn8'].forEach(function(id){
+  p52wrap(id,function(h){return p52injectAfterChrome(h,p52sum())});
+});
+
+try{
+  if(typeof show==='function'&&!show.__p52){
+    const sh=show;
+    show=function(){
+      try{p52stripBlt();p52migDdu();p52cleanMoney()}catch(e){}
+      return sh.apply(this,arguments);
+    };
+    show.__p52=1;
+  }
+}catch(e){}
 })();
 // ===== n29 END
 
