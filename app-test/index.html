@@ -2402,7 +2402,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='30.11.2026 12:53';
+var APPV='30.11.2026 12:59';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -10196,6 +10196,7 @@ function p48locFromStart(){
     if(A.goal==='new'){
       const D=(typeof p44get==='function'?p44get('x0'):A.xdist)||A.xdist||[];
       if(D&&D.length)return D.slice();
+      return [];
     }
     if((A.goal==='buy'||A.goal==='alt')&&typeof bDist==='function'){
       const D=bDist(typeof bAct==='function'?bAct():0)||[];
@@ -11112,7 +11113,8 @@ window.p51after=p51after;
 // p52 (30.11): новостройка — убрать чип «Новостройка (ДДУ)» у цели «Купить»
 // (полный путь только через «Купить новостройку»); миграция черновика Купить+ДДУ;
 // свои деньги не подменяются примером 20 000 000; выбор ЖК на этапе 2 и краткое
-// резюме на следующих этапах. Не правит p6_auth_ui / p8 / p11 / p13 / p14.
+// резюме на следующих этапах; поля другого пути не подставляются при смене цели.
+// Не правит p6_auth_ui / p8 / p11 / p13 / p14.
 (function(){
 if(window.__p52)return;window.__p52=1;
 try{
@@ -11399,6 +11401,82 @@ try{
     show.__p52=1;
   }
 }catch(e){}
+
+// --- 4. смена цели: поля другого пути не подставляются в новый ---
+// Общие ключи (площадь ±10%, районы, цена поиска, свои деньги, город) живут
+// в одной записи A. При смене цели их снимок кладётся в A._gstate[старая],
+// а для новой цели восстанавливается её снимок или пустые значения.
+// Данные, введённые на этом же пути, при возврате на него сохраняются.
+const P52_KEYS=['adesired','amin','amax','aman','dist','xdist','lrooms','ltype','pmin','pmax','pman','pcenter','bbud','own','mortsum','pay','mort','msk','reg','city'];
+function p52emptyVal(k){
+  if(k==='dist'||k==='xdist'||k==='lrooms'||k==='pay')return [];
+  if(k==='aman'||k==='pman'||k==='mort'||k==='msk')return 0;
+  return '';
+}
+function p52cloneVal(v){
+  if(Array.isArray(v))return v.slice();
+  if(v&&typeof v==='object'){try{return JSON.parse(JSON.stringify(v))}catch(e){return v}}
+  return v;
+}
+function p52snapGoal(goal){
+  if(typeof A!=='object'||!A||!goal)return;
+  A._gstate=A._gstate||{};
+  const s={};
+  P52_KEYS.forEach(function(k){s[k]=p52cloneVal(A[k])});
+  A._gstate[goal]=s;
+  A._gcur=goal;
+}
+function p52restoreGoal(goal){
+  if(typeof A!=='object'||!A||!goal)return;
+  const s=(A._gstate&&A._gstate[goal])||null;
+  P52_KEYS.forEach(function(k){
+    if(s&&Object.prototype.hasOwnProperty.call(s,k))A[k]=p52cloneVal(s[k]);
+    else A[k]=p52emptyVal(k);
+  });
+  A._gcur=goal;
+}
+function p52onGoalChange(next){
+  if(typeof A!=='object'||!A||!next)return;
+  const prev=A.goal||A._gcur||'';
+  if(prev&&prev!==next){
+    p52snapGoal(prev);
+    p52restoreGoal(next);
+  }else A._gcur=next;
+}
+window.p52onGoalChange=p52onGoalChange;
+
+if(typeof pick==='function'&&!pick.__p52g){
+  const p0=pick;
+  pick=function(k,v,m){
+    try{if(k==='goal'&&v&&A&&A.goal!==v)p52onGoalChange(v)}catch(e){}
+    return p0.apply(this,arguments);
+  };
+  pick.__p52g=1;
+}
+if(typeof helloGoal==='function'&&!helloGoal.__p52g){
+  const h0=helloGoal;
+  window.helloGoal=function(g){
+    try{p52onGoalChange(g)}catch(e){}
+    return h0.apply(this,arguments);
+  };
+  window.helloGoal.__p52g=1;
+}
+// Новостройка: диапазон цены только от бюджета этого пути, не от оценки продажи
+if(typeof pRange==='function'&&!pRange.__p52g){
+  const pr=pRange;
+  pRange=function(){
+    try{
+      if(A&&A.goal==='new'){
+        if(A.pman)return pr.apply(this,arguments);
+        const b=typeof p48buyBudget==='function'?p48buyBudget():0;
+        if(b&&typeof buyRange==='function')return buyRange(b);
+        return [0,0];
+      }
+    }catch(e){}
+    return pr.apply(this,arguments);
+  };
+  pRange.__p52g=1;
+}
 })();
 // ===== n29 END
 
