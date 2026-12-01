@@ -2402,7 +2402,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='01.12.2026 18:40';
+var APPV='01.12.2026 19:14';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -10207,10 +10207,28 @@ function p48locFromStart(){
   return (A&&A.dist)||[];
 }
 function p48roomsFromXt(xt){
-  if(xt==='st')return ['st'];
+  if(xt==='st'||xt==='0')return ['st'];
   if(xt==='1')return ['1'];
   if(xt==='2')return ['2'];
   if(xt==='3')return ['3','4'];
+  return [];
+}
+// Комнаты для «Объекты»: у новостройки — A.xt, у покупки/прочего — то, что выбрали на старте (lrooms / bGet).
+// A.xt не должен перекрывать lrooms на пути «Купить» (остаток с новостройки).
+function p48roomsList(){
+  if(!A)return [];
+  if(A.goal==='new'){
+    if(A.xt)return p48roomsFromXt(A.xt);
+    if(A.lrooms&&A.lrooms.length)return A.lrooms.slice();
+    return [];
+  }
+  try{
+    if((A.goal==='buy'||A.goal==='alt')&&typeof bGet==='function'){
+      const lr=bGet(0,'lrooms');
+      if(lr&&lr.length)return lr.slice();
+    }
+  }catch(e){}
+  if(A.lrooms&&A.lrooms.length)return A.lrooms.slice();
   return [];
 }
 function p48typeLabel(){
@@ -10226,17 +10244,17 @@ function p48typeLabel(){
   return '';
 }
 function p48roomsLabel(){
-  if(A.xt==='st')return 'студия';
-  if(A.xt==='1')return '1 комн.';
-  if(A.xt==='2')return '2 комн.';
-  if(A.xt==='3')return '3 комн.';
-  const R=(A.lrooms||[]).filter(Boolean);
+  const R=p48roomsList().filter(Boolean);
   if(!R.length)return '';
-  return R.map(function(r){
-    if(r==='st')return 'студия';
-    if(r==='4')return '4+ комн.';
-    return r+' комн.';
-  }).join(', ');
+  const seen={},out=[];
+  R.forEach(function(r){
+    const k=String(r);
+    if(seen[k])return;seen[k]=1;
+    if(k==='st'||k==='0')out.push('студия');
+    else if(k==='4')out.push('4+ комн.');
+    else out.push(k+' комн.');
+  });
+  return out.join(', ');
 }
 function p48typeLocked(){
   if(!A||!A.goal)return false;
@@ -10248,15 +10266,7 @@ function p48typeLocked(){
   return false;
 }
 function p48roomsLocked(){
-  if(A&&A.xt)return true;
-  if(A&&A.lrooms&&A.lrooms.length)return true;
-  try{
-    if((A.goal==='buy'||A.goal==='alt')&&typeof bGet==='function'){
-      const r=bGet(0,'lrooms');
-      if(r&&r.length)return true;
-    }
-  }catch(e){}
-  return false;
+  return p48roomsList().length>0;
 }
 function p48buyBudget(){
   try{
@@ -10282,7 +10292,7 @@ function p48syncFilters(){
   try{
     if(A.goal==='new'){
       A.ltype='new';
-      if(!(A.lrooms&&A.lrooms.length)&&A.xt)A.lrooms=p48roomsFromXt(A.xt);
+      if(A.xt)A.lrooms=p48roomsFromXt(A.xt);
     }else if(A.goal==='buy'||A.goal==='alt'){
       try{
         if(typeof bLt==='function'){
@@ -10291,7 +10301,7 @@ function p48syncFilters(){
         }
         if(typeof bGet==='function'){
           const lr=bGet(0,'lrooms');
-          if(lr&&lr.length&&!(A.lrooms&&A.lrooms.length))A.lrooms=lr.slice();
+          if(lr&&lr.length)A.lrooms=lr.slice();
         }
       }catch(e){}
     }
@@ -10417,7 +10427,7 @@ function p48closeDist(){
 }
 window.p48openDist=p48openDist;
 window.p48closeDist=p48closeDist;
-window.p48syncFilters=p48syncFilters;
+window.p48syncFilters=p48syncFilters;window.p48roomsLabel=p48roomsLabel;window.p48roomsList=p48roomsList;
 
 // --- самопроверка: заполнить или пропустить пустую ---
 if(SCR&&SCR.s0c&&typeof SCR.s0c.b==='function'){
@@ -11408,7 +11418,7 @@ try{
 // в одной записи A. При смене цели их снимок кладётся в A._gstate[старая],
 // а для новой цели восстанавливается её снимок или пустые значения.
 // Данные, введённые на этом же пути, при возврате на него сохраняются.
-const P52_KEYS=['adesired','amin','amax','aman','dist','xdist','lrooms','ltype','pmin','pmax','pman','pcenter','bbud','own','mortsum','pay','mort','msk','reg','city'];
+const P52_KEYS=['adesired','amin','amax','aman','dist','xdist','lrooms','ltype','xt','pmin','pmax','pman','pcenter','bbud','own','mortsum','pay','mort','msk','reg','city'];
 function p52emptyVal(k){
   if(k==='dist'||k==='xdist'||k==='lrooms'||k==='pay')return [];
   if(k==='aman'||k==='pman'||k==='mort'||k==='msk')return 0;
