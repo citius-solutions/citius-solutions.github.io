@@ -2402,7 +2402,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='01.12.2026 19:14';
+var APPV='01.12.2026 19:30';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -11777,6 +11777,141 @@ const mo=new MutationObserver(function(){
 mo.observe(document.documentElement,{childList:true,subtree:true});
 window.p54mark=p54mark;
 })();
+// ---------- n29 (1.12) · ссылки площадок: комнаты как на старте, не leftover xt
+// Авито до правки в URL покупки не ставил комнаты вообще (только цена и один район),
+// поэтому в диапазоне 10–11 млн открывались однокомнатные. Формат пути проверен
+// по живым страницам Авито 01.12.2026: /kvartiry/prodam/{studii|1-komnatnye|2-komnatnye|3-komnatnye|4-komnatnye|5-komnatnye}/{vtorichka|novostroyka}.
+// Коды фильтра 1098 / 998 сняты с суффиксов ASg… тех же страниц (студия 11390, 1→11392, 2→11394, 3→11396, 4→11398, 5+→11400; вторичка 10508, новостройка 10510).
+// Несколько комнат и «4+» (4 и 5+) — в f=; площадь — диапазон 1156, как в avFq.
+function p55rooms(){
+  try{
+    if(typeof p48roomsList==='function'){
+      const R=p48roomsList();
+      if(R&&R.length)return R.map(String);
+    }
+  }catch(e){}
+  return ((A&&A.lrooms)||[]).map(String).filter(Boolean);
+}
+const P55_AVRM={st:['studii',11390],'0':['studii',11390],'1':['1-komnatnye',11392],'2':['2-komnatnye',11394],'3':['3-komnatnye',11396],'4':['4-komnatnye',11398]};
+const P55_AV5=11400;
+function p55avVi(n){const o=[];do{let x=n&127;n=Math.floor(n/128);o.push(n?x|128:x)}while(n);return o}
+// Заголовок как у живых ASg-суффиксов Авито (1,40,1,2,2,2,…), не avF (там 1,2 в 5-м байте).
+function p55avF(pairs,ranges){
+  let b=[1,0x28,1,2,2,2,pairs.length,0x44];
+  pairs.forEach(function(pv){b=b.concat(p55avVi(pv[0]),p55avVi(pv[1]))});
+  ranges=ranges||[];
+  if(ranges.length){
+    b=b.concat(p55avVi(ranges.length),[0x45]);
+    ranges.forEach(function(r){
+      const j=JSON.stringify({from:r[1],to:r[2]});
+      b=b.concat(p55avVi(r[0]),p55avVi(j.length),[...j].map(function(c){return c.charCodeAt(0)}));
+    });
+  }
+  return btoa(String.fromCharCode.apply(null,b)).replace(/\+/g,'~').replace(/\//g,'_').replace(/=+$/,'');
+}
+function p55avSlug(r){return (P55_AVRM[String(r)]||[])[0]||''}
+function p55avType(){return A&&A.ltype==='sec'?'vtorichka':(A&&(A.ltype==='new'||A.goal==='new')?'novostroyka':'')}
+function p55avRoomIds(rooms){
+  const out=[],seen={};
+  (rooms||[]).forEach(function(r){
+    const id=(P55_AVRM[String(r)]||[])[1];
+    if(id&&!seen[id]){out.push(id);seen[id]=1}
+    if(String(r)==='4'&&!seen[P55_AV5]){out.push(P55_AV5);seen[P55_AV5]=1}
+  });
+  return out;
+}
+function p55avBuyURL(city,opt){
+  opt=opt||{};
+  if(!city)return null;
+  const rooms=opt.rooms||p55rooms();
+  const typ=opt.typ!=null?opt.typ:p55avType();
+  const ids=p55avRoomIds(rooms);
+  const slugs=[...new Set(rooms.map(p55avSlug).filter(Boolean))];
+  const multi=ids.length>1;
+  let path='https://www.avito.ru/'+city+'/kvartiry/prodam';
+  if(!multi&&slugs[0])path+='/'+slugs[0];
+  if(typ)path+='/'+typ;
+  const lo=opt.lo,hi=opt.hi;
+  const p=[];
+  if(hi)p.push(['pmin',lo],['pmax',hi]);
+  (opt.districts||[]).forEach(function(id){if(id)p.push(['district',id])});
+  const a1=opt.a1,a2=opt.a2;
+  const ranges=(a2&&typeof p55avF==='function')?[[1156,a1,a2]]:[];
+  if((multi||ranges.length)&&typeof p55avF==='function'){
+    const pairs=[[402,2118]];
+    if(typ==='vtorichka')pairs.push([998,10508]);
+    else if(typ==='novostroyka')pairs.push([998,10510]);
+    ids.forEach(function(id){pairs.push([1098,id])});
+    p.push(['f',p55avF(pairs,ranges)]);
+  }
+  const q=typeof qs==='function'?qs(p):p.map(function(x){return x[0]+'='+encodeURIComponent(x[1])}).join('&');
+  return path+(q?'?'+q:'');
+}
+{const old=avitoURL;avitoURL=function(town){
+  const city=town?town[3]:'sankt-peterburg';
+  if(!city)return old?old(town):null;
+  const [lo,hi]=pRange();
+  const [a1,a2]=aRange();
+  const ds=(!town&&A&&A.dist)?SPB.filter(function(d){return A.dist.includes(d[0])}).map(function(d){return d[3]}):[];
+  return p55avBuyURL(city,{rooms:p55rooms(),typ:p55avType(),lo:lo,hi:hi,a1:a1,a2:a2,districts:ds});
+}}
+{const old=avRm;avRm=function(r){const s=p55avSlug(r);return s||(old?old(r):'')}}
+{const cu=cianURL;cianURL=function(town){
+  const prev=A.lrooms,R=p55rooms().map(function(r){return r==='0'?'st':r});
+  try{if(R.length)A.lrooms=R;return cu(town)}finally{A.lrooms=prev}
+}}
+{const dp=domParams;domParams=function(){
+  const prev=A.lrooms,R=p55rooms().map(function(r){return r==='0'?'st':r});
+  const L=[];const seen={};
+  R.forEach(function(r){if(!seen[r]){L.push(r);seen[r]=1}if(r==='4'&&!seen['5+']){L.push('5+');seen['5+']=1}});
+  try{A.lrooms=L.length?L:prev;return dp()}finally{A.lrooms=prev}
+}}
+{const rl=regLinks;regLinks=function(o){
+  o=o||{};
+  let h=rl(o);
+  if(o.typ==='house'||o.typ==='room')return h;
+  const rooms=o.rooms&&o.rooms.length?o.rooms:p55rooms();
+  const typ=p55avType();
+  const [lo0,hi0]=[o.lo,o.hi];
+  let a1=o.a1,a2=o.a2;
+  if(!(a2>0)&&typeof aRange==='function'){const ar=aRange();a1=ar[0];a2=ar[1]}
+  const ck=['Москва','Санкт-Петербург'].includes(o.reg)?'':(typeof cityKey==='function'?cityKey(o.city):'');
+  const av=(typeof AVC!=='undefined'&&AVC[ck])||(typeof AVS!=='undefined'&&AVS[o.reg])||'rossiya';
+  const u=p55avBuyURL(av,{rooms:rooms,typ:typ,lo:lo0,hi:hi0,a1:a1,a2:a2});
+  if(u)h=h.replace(/https:\/\/www\.avito\.ru\/[^"'<\s]+/g,u);
+  const roomQ=rooms.map(function(r){const k=r==='0'||r==='st'?'st':String(r);return k}).filter(Boolean);
+  if(roomQ.length){
+    h=h.replace(/(https:\/\/(?:www\.)?cian\.ru\/cat\.php\?[^"'<\s]+)/g,function(u){
+      let x=u;
+      roomQ.forEach(function(r){
+        const k={st:'room9',1:'room1',2:'room2',3:'room3',4:'room4'}[r];
+        if(k&&x.indexOf(k+'=')<0)x+='&'+k+'=1';
+      });
+      if(a2>0&&x.indexOf('mintarea=')<0)x+='&mintarea='+a1+'&maxtarea='+a2;
+      if(typ==='vtorichka'&&x.indexOf('object_type')<0)x+='&object_type[0]=1';
+      if(typ==='novostroyka'&&x.indexOf('object_type')<0)x+='&object_type[0]=2';
+      return x;
+    });
+    h=h.replace(/(https:\/\/(?:[a-z0-9.-]+\.)?domclick\.ru\/[^"'<\s]+)/g,function(u){
+      let x=u;
+      roomQ.forEach(function(r){
+        const v=r==='4'?'4':r;
+        if(x.indexOf('rooms=')>=0||x.indexOf('rooms%3D')>=0){
+          if(x.indexOf('rooms='+v)<0)x+=(x.indexOf('?')>=0?'&':'?')+'rooms='+v;
+        }else x+=(x.indexOf('?')>=0?'&':'?')+'rooms='+v;
+        if(r==='4'&&x.indexOf('rooms=5+')<0)x+='&rooms='+encodeURIComponent('5+');
+      });
+      if(a2>0&&x.indexOf('area__gte=')<0)x+=(x.indexOf('?')>=0?'&':'?')+'area__gte='+a1+'&area__lte='+a2;
+      return x;
+    });
+  }
+  return h;
+}}
+{const lk=SCR.links&&SCR.links.b;if(lk){SCR.links.b=function(){
+  let h=lk.apply(this,arguments);
+  return h.replace('Авито — цена и район (если выбран один), комнаты и площадь задайте на сайте ⚠','Авито — тип, комнаты, цена, площадь, район');
+}}}
+window.p55rooms=p55rooms;window.p55avBuyURL=p55avBuyURL;window.p55avSlug=p55avSlug;
 // ===== n29 END
 
 // ===== opros 23.11.2026 BEGIN
