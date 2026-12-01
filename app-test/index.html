@@ -2402,7 +2402,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='01.12.2026 18:25';
+var APPV='01.12.2026 18:40';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -4648,7 +4648,7 @@ function adrPlace(el){
   const leftB=Math.max(pr.left, vv?vv.offsetLeft:0);
   const rightB=Math.min(pr.right, vv?(vv.offsetLeft+vv.width):window.innerWidth);
   const below=botB-r.bottom,above=r.top-topB;
-  const openDown=below>=above||(below>=160&&above<120);
+  const openDown=below>=120||below>=above;
   const maxH=Math.min(260,Math.max(120,(openDown?below:above)-8));
   const width=Math.max(180,Math.min(r.width,rightB-leftB-16));
   const left=Math.min(Math.max(leftB+8,r.left),rightB-width-8);
@@ -4664,7 +4664,7 @@ function adrPlace(el){
 }
 function adrBind(){
   if(adrBound)return;adrBound=1;
-  const r=function(){if(adrEl)adrPlace(adrEl)};
+  const r=function(){if(adrEl)(window.adrPlace||adrPlace)(adrEl)};
   const body=document.getElementById('body');
   if(body)body.addEventListener('scroll',r,{passive:true});
   window.addEventListener('scroll',r,{passive:true,capture:true});
@@ -4675,7 +4675,7 @@ function adrRender(el,k,html){
   const locb=el&&el.parentNode&&el.parentNode.querySelector('.locs');
   if(locb){locb.innerHTML='';locb.style.display='none'}
   if(!html){adrHide();return}
-  const b=adrBox();b.dataset.k=k;b.innerHTML=html;adrEl=el;adrBind();adrPlace(el)
+  const b=adrBox();b.dataset.k=k;b.innerHTML=html;adrEl=el;adrBind();(window.adrPlace||adrPlace)(el)
 }
 function adrCityHtml(S){
   return S.map(function(c,n){return '<div class="locsug'+(n?'':' on')+'" role="option" data-n="'+hq(c.n)+'" data-r="'+hq(c.r)+'"'+(c.reg?' data-w="1"':'')+' onpointerdown="event.preventDefault();adrChoose(this)" onclick="adrChoose(this)">'+(c.reg?'<b>'+hq(c.n)+'</b> — '+rgKind(c.n):'<b>'+hq(c.n)+'</b>, '+hq(c.r))+'</div>'}).join('')
@@ -4791,6 +4791,7 @@ locKey=function(e,el){
   return lk.apply(this,arguments)
 };
 
+window.adrPlaceCore=adrPlace;window.adrPlace=adrPlace;window.adrHide=adrHide;
 if(!document.getElementById('n29-addr-css')){
   document.head.insertAdjacentHTML('beforeend','<style id="n29-addr-css">#addrbox.locs{display:none;position:fixed;z-index:120;margin:0;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;max-height:min(260px,42vh)}#addrbox .locsug{min-height:44px;box-sizing:border-box}</style>')
 }
@@ -9276,7 +9277,7 @@ if(window.visualViewport){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',p44fitSoon);
 else p44fitSoon();
 
-window.p44add=p44add;window.p44get=p44get;window.p44set=p44set;window.p44buy=p44buy;window.p44fitTabs=p44fitTabs;
+window.p44add=p44add;window.p44get=p44get;window.p44set=p44set;window.p44buy=p44buy;window.p44fitTabs=p44fitTabs;window.p44paint=p44paint;window.p44del=p44del;window.p44meta=p44meta;window.p44label=p44label;
 })();
 // p45 (27.11, GB-36): свой расчёт имущественного вычета в покупке.
 // Ссылка «Сколько вернёт налоговый вычет» сразу после кнопки «План сделки».
@@ -11505,6 +11506,266 @@ document.head.insertAdjacentHTML('beforeend',`<style id="n29-p53-css">
   }
 }
 </style>`);
+})();
+// p54 (1.12): подсказки адреса — выбор только настоящим тапом, сразу видно в открытом списке.
+// onpointerdown на пункте срабатывал в начале жеста прокрутки и добавлял адрес;
+// список при мультивыборе оставался открытым, но без отметки, а чип прятался под панелью.
+(function(){
+if(document.getElementById('n29-p54-css'))return;
+
+const TAP=10;
+document.head.insertAdjacentHTML('beforeend',`<style id="n29-p54-css">
+#addrbox.locs,.locw>.locs{overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.locsug{display:flex;align-items:center;gap:8px;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.locsug>b{flex:1 1 auto;min-width:0}
+.locsug.sel{background:rgba(201,164,106,.32)!important;box-shadow:inset 3px 0 0 #c9a46a}
+.locsug.sel::after{content:"✓";flex:none;color:#c9a46a;font:700 16px/1 Montserrat,system-ui,sans-serif}
+[data-theme=light] .locsug.sel{background:#f3ead8!important}
+[data-theme=light] .locsug.sel::after{color:#8a6a2f}
+</style>`);
+
+function p54key(s){
+  return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ')
+    .replace(/\s*\((весь город|весь посёлок|вся деревня|всё село)\)\s*$/i,'').trim()
+}
+function p54itemName(el){
+  if(!el||!el.dataset)return '';
+  return String(el.dataset.n||el.dataset.t||'').trim()
+}
+function p54boxOf(el){
+  if(!el||!el.closest)return null;
+  return el.closest('#addrbox')||el.closest('.locs')
+}
+function p54k(box){
+  if(box&&box.dataset&&box.dataset.k)return box.dataset.k;
+  const loc=box&&box.closest&&box.closest('.loc');
+  return (loc&&loc.dataset.k)||''
+}
+function p54multi(k){
+  try{return typeof p44buy==='function'&&!!p44buy(k)}catch(e){return false}
+}
+function p54selNames(k){
+  if(!k||!p54multi(k)||typeof p44get!=='function')return [];
+  try{return (p44get(k)||[]).slice()}catch(e){return []}
+}
+function p54isSel(name,list){
+  const n=p54key(name);if(!n)return false;
+  return (list||[]).some(function(s){return p54key(s)===n})
+}
+function p54mark(box){
+  box=box||document.getElementById('addrbox')||document.querySelector('.loc .locs');
+  if(!box)return;
+  const list=p54selNames(p54k(box));
+  box.querySelectorAll('.locsug').forEach(function(el){
+    const on=p54isSel(p54itemName(el),list);
+    el.classList.toggle('sel',on);
+    if(on)el.setAttribute('aria-selected','true');
+    else el.removeAttribute('aria-selected')
+  })
+}
+function p54place(){
+  const b=document.getElementById('addrbox');
+  if(!b||b.style.display==='none'||!b.innerHTML)return;
+  const k=b.dataset.k;
+  const el=k?document.querySelector('.loc[data-k="'+k+'"] .locin'):null;
+  if(!el||!el.isConnected)return;
+  const loc=el.closest('.loc');
+  const chips=loc&&loc.querySelector('.p44-chips');
+  const r=(chips||el).getBoundingClientRect();
+  const ph=document.getElementById('phone');
+  const pr=ph?ph.getBoundingClientRect():{top:0,bottom:window.innerHeight,left:0,right:window.innerWidth};
+  const vv=window.visualViewport;
+  const topB=Math.max(pr.top, vv?vv.offsetTop:0);
+  const botB=Math.min(pr.bottom, vv?(vv.offsetTop+vv.height):window.innerHeight);
+  const leftB=Math.max(pr.left, vv?vv.offsetLeft:0);
+  const rightB=Math.min(pr.right, vv?(vv.offsetLeft+vv.width):window.innerWidth);
+  const below=botB-r.bottom,above=r.top-topB;
+  // список держим под полем/чипами, если снизу есть место — иначе он уезжает на карточку выше
+  const openDown=below>=120||below>=above;
+  const maxH=Math.min(260,Math.max(120,(openDown?below:above)-8));
+  const width=Math.max(180,Math.min(r.width||el.getBoundingClientRect().width,rightB-leftB-16));
+  const left=Math.min(Math.max(leftB+8,el.getBoundingClientRect().left),rightB-width-8);
+  b.style.left=left+'px';
+  b.style.width=width+'px';
+  b.style.maxHeight=maxH+'px';
+  if(openDown)b.style.top=(r.bottom+3)+'px';
+  else b.style.top=(r.top-3-maxH)+'px';
+  b.style.bottom='auto';
+  b.style.display='block'
+}
+
+let hold=0,over=0,st=null,closeT=0;
+function p54onList(ev){
+  const t=ev.target&&ev.target.closest&&(ev.target.closest('#addrbox')||ev.target.closest('.locs'));
+  return t&&t.style&&t.style.display!=='none'?t:null
+}
+function p54sug(ev){
+  const el=ev.target&&ev.target.closest&&ev.target.closest('.locsug');
+  if(!el)return null;
+  const box=p54boxOf(el);
+  return box?{el:el,box:box}:null
+}
+function p54blockInline(ev){
+  ev.stopPropagation()
+}
+
+if(typeof locClose==='function'&&!locClose.__p54){
+  const lc=locClose;
+  locClose=function(el){
+    if(hold||over||(st&&!st.scrolled&&st.el))return;
+    const box=document.getElementById('addrbox');
+    if(box&&box.style.display!=='none'&&box.matches(':hover')&&!('ontouchstart' in window))return;
+    return lc.apply(this,arguments)
+  };
+  locClose.__p54=1
+}
+
+function p54choose(el){
+  if(!el||!el.isConnected)return;
+  const box=p54boxOf(el);
+  const k=p54k(box)||(el.closest&&el.closest('.loc')&&el.closest('.loc').dataset.k);
+  if(p54multi(k)){
+    let name=p54itemName(el);
+    if(typeof p47chipName==='function'&&el.dataset&&el.dataset.n!=null&&el.dataset.t==null&&typeof p47isSettlementName==='function'&&p47isSettlementName(el.dataset.n)){
+      try{name=p47chipName(el.dataset.n);el.dataset.n=name}catch(e){}
+    }
+    const already=p54isSel(name,p54selNames(k));
+    try{
+      if(already&&typeof p44del==='function')p44del(k,name);
+      else if(typeof p44add==='function')p44add(k,name,typeof p44meta==='function'?p44meta(el):undefined);
+    }catch(e){
+      try{if(typeof p44add==='function')p44add(k,name)}catch(x){}
+    }
+    try{if(typeof p44paint==='function')p44paint(k)}catch(e){}
+    const inp=document.querySelector('.loc[data-k="'+k+'"] .locin');
+    if(inp){
+      inp.value='';
+      inp.placeholder=(p54selNames(k).length)?'ещё район или населённый пункт':'например, Всеволожск или Приморский район';
+      try{inp.focus({preventScroll:true})}catch(e){try{inp.focus()}catch(err){}}
+    }
+    p54mark(box);
+    p54place();
+    try{if(typeof locHint==='function')locHint(k)}catch(e){}
+    try{if(typeof saveSt==='function')saveSt()}catch(e){}
+    return
+  }
+  if(typeof adrChoose==='function')return adrChoose(el);
+  if(el.dataset.t!=null&&typeof adrPick==='function')return adrPick(el);
+  if(typeof locPick==='function')return locPick(el)
+}
+
+document.addEventListener('pointerdown',function(ev){
+  const list=p54onList(ev);
+  if(list){over=1;hold=1}
+  const hit=p54sug(ev);
+  if(!hit)return;
+  p54blockInline(ev);
+  st={x:ev.clientX,y:ev.clientY,el:hit.el,box:hit.box,scrolled:0,pid:ev.pointerId,sy:hit.box.scrollTop};
+},true);
+document.addEventListener('touchstart',function(ev){
+  if(p54sug(ev))p54blockInline(ev)
+},true);
+document.addEventListener('pointermove',function(ev){
+  if(!st||st.pid!==ev.pointerId)return;
+  const dx=ev.clientX-st.x,dy=ev.clientY-st.y;
+  if(Math.hypot(dx,dy)>TAP)st.scrolled=1;
+  if(st.box&&Math.abs((st.box.scrollTop||0)-st.sy)>2)st.scrolled=1
+},true);
+function p54onScroll(ev){
+  const box=ev.target&&ev.target.closest&&(ev.target.closest('#addrbox')||ev.target.closest('.locs'))||(ev.target&&ev.target.id==='addrbox'?ev.target:null);
+  if(!box)return;
+  hold=1;
+  if(st)st.scrolled=1
+}
+document.addEventListener('scroll',p54onScroll,true);
+document.addEventListener('pointerup',function(ev){
+  const hit=st&&st.pid===ev.pointerId?st:null;
+  const ok=hit&&!hit.scrolled&&Math.hypot((ev.clientX||0)-hit.x,(ev.clientY||0)-hit.y)<=TAP;
+  const el=ok&&hit.el;
+  st=null;
+  if(el){
+    ev.preventDefault();
+    ev.stopPropagation();
+    p54choose(el)
+  }
+  setTimeout(function(){hold=0},0)
+},true);
+document.addEventListener('pointercancel',function(ev){
+  if(st&&st.pid===ev.pointerId)st=null;
+  hold=0
+},true);
+document.addEventListener('click',function(ev){
+  if(p54sug(ev)){ev.preventDefault();ev.stopPropagation()}
+},true);
+document.addEventListener('pointerleave',function(ev){
+  if(ev.target&&(ev.target.id==='addrbox'||(ev.target.classList&&ev.target.classList.contains('locs'))))over=0
+},true);
+
+if(typeof adrChoose==='function'&&!adrChoose.__p54){
+  const ch=adrChoose;
+  window.adrChoose=function(d){
+    const box=d&&d.parentNode;
+    const k=p54k(box)||(d&&d.closest&&d.closest('.loc')&&d.closest('.loc').dataset.k);
+    if(p54multi(k)){
+      p54choose(d);
+      return
+    }
+    return ch.apply(this,arguments)
+  };
+  window.adrChoose.__p54=1
+}
+
+
+if(typeof adrPlace==='function'&&!adrPlace.__p54){
+  const ap=window.adrPlaceCore||adrPlace;
+  const wrap=function(el){
+    try{ap.apply(this,arguments)}catch(e){}
+    try{p54mark();p54place()}catch(e){}
+  };
+  wrap.__p54=1;
+  adrPlace=wrap;
+  window.adrPlace=wrap
+}
+if(typeof locType==='function'&&!locType.__p54){
+  const lt=locType;
+  locType=function(el){
+    const r=lt.apply(this,arguments);
+    try{
+      const b=document.getElementById('addrbox');
+      p54mark(b);
+      if(el&&el.parentNode)p54mark(el.parentNode.querySelector('.locs'));
+      p54place()
+    }catch(e){}
+    return r
+  };
+  locType.__p54=1
+}
+if(typeof p44paint==='function'&&!p44paint.__p54){
+  const pt=p44paint;
+  const wrap=function(k){
+    const r=pt.apply(this,arguments);
+    try{p54mark();p54place()}catch(e){}
+    return r
+  };
+  wrap.__p54=1;
+  p44paint=wrap;
+  window.p44paint=wrap
+}
+if(typeof p44del!=='function'&&typeof p44get==='function'&&typeof p44set==='function'){
+  window.p44del=function(k,name){
+    const key=p54key(name);
+    p44set(k,(p44get(k)||[]).filter(function(x){return p54key(x)!==key}))
+  }
+}
+
+const mo=new MutationObserver(function(){
+  try{
+    p54mark(document.getElementById('addrbox'));
+    document.querySelectorAll('.loc .locs').forEach(p54mark)
+  }catch(e){}
+});
+mo.observe(document.documentElement,{childList:true,subtree:true});
+window.p54mark=p54mark;
 })();
 // ===== n29 END
 
