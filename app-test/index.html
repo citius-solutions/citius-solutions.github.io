@@ -2402,7 +2402,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 12:07';
+var APPV='02.12.2026 12:46';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -12485,6 +12485,790 @@ window.p56dcAid=p56dcAid;
   window.p57est=p57est;
   window.p57place=p57place;
   window.p57reshape=p57reshape;
+})();
+// p58 (2.12): этап «Подбор и покупка» и аналоги — единый блок поиска, как на старте / в Объектах.
+// На альтернативе, простой покупке и новостройке старая карточка «Что ищем» (комнаты,
+// площадь от, одна цена) уступала новому блоку: тип, адреса-чипы, комнаты, площадь ±10%,
+// этаж, диапазон цены, ссылка в «Объекты». Те же ключи (lrooms, area, addresses, floor, price),
+// чтобы значения со старта доходили до площадок. Из «Что важно» убираем этаж и «Новостройку»
+// (этаж — в блоке «Этаж», новостройка — отдельная цель), выбранный этаж переносится.
+// Этап 6 продолжает работу: сверху «Выбранные объекты» из избранного / сохранённых ссылок
+// (тот же A.flist, что в Объектах и на «Реалистичном варианте»), можно отметить объект
+// для покупки; ниже — тот же блок поиска. «Рыночная цена» на итоге 0–1 читает vEst.mkt.
+// Плашки-подсказки в тёмной теме — цвета темы, не белые. Не правит p6_auth_ui / p8 / p11 / p13 / p14.
+(function(){
+if(window.__p58)return;window.__p58=1;
+
+try{
+  if(!document.getElementById('n29-p58-css')){
+    const st=document.createElement('style');st.id='n29-p58-css';
+    st.textContent=
+      '.p58-search{margin-bottom:8px}'+
+      '.p58-search .p58-go{width:100%;padding:7px;margin-top:8px}'+
+      '.p58-sum{margin-bottom:8px}'+
+      '.p58-sum .p58-line{margin-top:3px;line-height:1.4}'+
+      '.p58-fav{margin-bottom:8px}'+
+      '.p58-fav-card{border:1px solid rgba(201,164,106,.4);border-radius:9px;padding:8px 10px;margin:6px 0;background:rgba(30,47,74,.18)}'+
+      '.p58-fav-card.on{border-color:#c9a46a;box-shadow:inset 3px 0 0 #c9a46a}'+
+      '.p58-fav-card .p58-fav-url{word-break:break-all;font-size:13px;line-height:1.35;margin:2px 0 4px}'+
+      '.p58-fav-card .p58-fav-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}'+
+      '.p58-fav-card .p58-fav-act .btn{padding:6px 10px;font-size:12.5px;width:auto}'+
+      '.p58-fav-add{margin-top:8px}'+
+      '.p58-fav-add input{width:100%;box-sizing:border-box}'+
+      'html[data-theme="dark"] #phone #body .p58-fav-card{background:#24364f;color:#f7f3ea}'+
+      'html[data-theme="light"] #phone #body .p58-fav-card{background:#fbf8f1;color:#1e2f4a}'+
+      'html[data-theme="dark"] #phone #body .card:not(.agx):not(.ord),'+
+      'html[data-theme="dark"] #phone #body .card.risk{'+
+        'background:#2a3f5f;color:#f7f3ea;border:1px solid rgba(201,164,106,.4);'+
+        'box-shadow:0 2px 10px rgba(0,0,0,.28)}'+
+      'html[data-theme="dark"] #phone #body .card.risk{'+
+        'background:#32455f;border-color:rgba(201,164,106,.55)}'+
+      'html[data-theme="dark"] #phone #body .card:not(.agx) b{color:#fbf8f1}'+
+      'html[data-theme="dark"] #phone #body .card:not(.agx) a{color:#e0c48f}'+
+      'html[data-theme="dark"] #phone #body .card:not(.agx) .hint,'+
+      'html[data-theme="dark"] #phone #body .card:not(.agx) .mut{color:#c5cdd8}'+
+      /* планшет портрет ~600–900px: шапка и контент не прилипают к левому краю.
+         Альбом не трогаем — там вёрстка уже в порядке. */+
+      '@media (min-width:600px) and (max-width:900px) and (orientation:portrait){'+
+        '#phone:not(:has(#helloov)):not(:has(#hellocover))>.top{'+
+          'padding-left:max(24px,env(safe-area-inset-left,0px))!important;'+
+          'box-sizing:border-box}'+
+        '#phone:not(:has(#helloov))>#body,'+
+        '#phone:not(:has(#helloov)) #body{'+
+          'padding-left:max(24px,env(safe-area-inset-left,0px))!important;'+
+          'padding-right:max(24px,env(safe-area-inset-right,0px))!important;'+
+          'box-sizing:border-box}'+
+        '#phone:not(:has(#helloov))>#nav,'+
+        '#phone:not(:has(#helloov))>.tab{'+
+          'padding-left:max(16px,env(safe-area-inset-left,0px))!important;'+
+          'padding-right:max(16px,env(safe-area-inset-right,0px))!important;'+
+          'box-sizing:border-box}'+
+      '}';
+    document.documentElement.appendChild(st);
+  }
+}catch(e){}
+
+const P58_FLOOR=['nf1','top','ntop','floor'];
+const P58_DROP_NEED=['new'];
+const P58_SEARCH=['s6','nb1'];
+const P58_SUM=['btorg','hb6','b6z','s7','s8','s9','s10','km6','km9','kb8','kb8b','nb2','nb3','nb4','sign','nn1','nn2','nn3','nn4','nn5','nn6','nn7','nn8'];
+
+function p58esc(s){
+  try{if(typeof hq==='function')return hq(s)}catch(e){}
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function p58sp(n){
+  n=Math.round(Number(n)||0);
+  if(!n)return '';
+  try{if(typeof sp==='function')return sp(n)}catch(e){}
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+}
+function p58j(){
+  try{if(typeof bAct==='function')return bAct()||0}catch(e){}
+  return 0;
+}
+function p58isNew(){
+  try{if(A&&A.goal==='new')return true}catch(e){}
+  try{if(typeof nbMode==='function'&&nbMode())return true}catch(e){}
+  try{if(typeof nbNew==='function'&&nbNew())return true}catch(e){}
+  return false;
+}
+function p58isBuy(){
+  if(p58isNew())return true;
+  try{if(typeof buys==='function'&&buys())return true}catch(e){}
+  try{if(A&&(A.goal==='buy'||A.goal==='alt'||A.goal==='new'))return true}catch(e){}
+  return false;
+}
+
+function p58migNeed(){
+  if(typeof A!=='object'||!A)return;
+  let n=Array.isArray(A.need)?A.need.slice():[];
+  try{
+    if(typeof bGet==='function'){
+      const v=bGet(p58j(),'need');
+      if(v&&v.length){
+        v.forEach(function(x){if(n.indexOf(x)<0)n.push(x)});
+      }
+    }
+  }catch(e){}
+  n=n.map(function(x){return x==='floor'?'nf1':x}).filter(function(x){
+    return x&&P58_DROP_NEED.indexOf(x)<0;
+  });
+  const seen={};
+  n=n.filter(function(x){if(seen[x])return false;seen[x]=1;return true});
+  A.need=n;
+  try{
+    if(typeof bSet==='function')bSet(p58j(),'need',n.slice());
+  }catch(e){}
+}
+
+function p58sync(){
+  try{if(typeof p48syncFilters==='function')p48syncFilters()}catch(e){}
+  p58migNeed();
+  try{if(typeof p56syncNeed==='function')p56syncNeed()}catch(e){}
+  try{
+    if(typeof A==='object'&&A){
+      if(!Array.isArray(A.flist))A.flist=[];
+      const j=p58j();
+      const k=p58isNew()?'g':('b'+j);
+      let d=[];
+      try{if(typeof p44get==='function')d=p44get(k)||[]}catch(e){}
+      if((!d||!d.length)&&A.dist&&A.dist.length){
+        try{if(typeof p44set==='function')p44set(k,A.dist.slice())}catch(e){}
+        try{if(typeof bSet==='function')bSet(j,'dist',A.dist.slice())}catch(e){}
+      }else if(d&&d.length){
+        if(!A.dist||!A.dist.length)A.dist=d.slice();
+      }
+      if(A.fpick!=null&&(A.fpick<0||A.fpick>=A.flist.length))A.fpick=null;
+    }
+  }catch(e){}
+}
+
+function p58blt(){
+  try{
+    if(typeof BLT!=='undefined'&&Array.isArray(BLT)&&BLT.length)return BLT;
+  }catch(e){}
+  return [['sec','Квартира, вторичка'],['room','Комната'],['house','Дом, дача, участок']];
+}
+function p58typeLabel(lt){
+  const L=p58blt();
+  for(let i=0;i<L.length;i++)if(L[i][0]===lt)return L[i][1];
+  if(lt==='new')return 'Новостройка';
+  if(lt==='any')return 'Любое жильё';
+  if(lt==='sec')return 'Квартира, вторичка';
+  if(lt==='room')return 'Комната';
+  if(lt==='house')return 'Дом, дача, участок';
+  return '';
+}
+function p58roomsTxt(){
+  let r=[];
+  try{
+    if(A&&A.lrooms&&A.lrooms.length)r=A.lrooms.slice();
+    else if(typeof bGet==='function')r=(bGet(p58j(),'lrooms')||[]).slice();
+  }catch(e){}
+  const map={st:'студия','1':'1 комн.','2':'2 комн.','3':'3 комн.','4':'4+ комн.'};
+  return r.map(function(x){return map[x]||x}).join(', ');
+}
+function p58floorTxt(){
+  try{if(typeof p56floorLabel==='function')return p56floorLabel()}catch(e){}
+  const L=[];
+  const n=(A&&A.need)||[];
+  if(n.indexOf('nf1')>=0)L.push('не первый этаж');
+  if(n.indexOf('ntop')>=0)L.push('не последний этаж');
+  if(n.indexOf('top')>=0)L.push('последний этаж');
+  return L.join(', ');
+}
+function p58addrTxt(){
+  const bits=[];
+  try{
+    const j=p58j();
+    if(typeof bDist==='function'){
+      const d=bDist(j)||[];
+      d.forEach(function(x){if(x&&bits.indexOf(x)<0)bits.push(x)});
+    }
+  }catch(e){}
+  try{
+    (A&&A.dist||[]).forEach(function(x){if(x&&bits.indexOf(x)<0)bits.push(x)});
+  }catch(e){}
+  try{
+    if(typeof p44get==='function'){
+      const k=p58isNew()?'g':('b'+p58j());
+      (p44get(k)||[]).forEach(function(x){if(x&&bits.indexOf(x)<0)bits.push(x)});
+    }
+  }catch(e){}
+  try{
+    const c=(typeof bCity==='function'?bCity(p58j()):'')||(A&&A.city)||'';
+    if(c&&bits.indexOf(c)<0)bits.push(c);
+  }catch(e){}
+  return bits.join(', ');
+}
+function p58areaTxt(){
+  let lo=0,hi=0;
+  try{
+    if(typeof aRange==='function'){const r=aRange();lo=r[0]||0;hi=r[1]||0}
+  }catch(e){}
+  const f=function(n){return String(n).replace('.',',')};
+  if(lo&&hi&&lo!==hi)return f(lo)+'–'+f(hi)+' м²';
+  const d=A&&A.adesired;
+  if(d)return f(d)+' м²';
+  if(lo||hi)return f(lo||hi)+' м²';
+  return '';
+}
+function p58priceTxt(){
+  let lo=0,hi=0;
+  try{
+    if(typeof pRange==='function'){const r=pRange();lo=r[0]||0;hi=r[1]||0}
+  }catch(e){}
+  if(lo&&hi&&lo!==hi){
+    const a=p58sp(lo),b=p58sp(hi);
+    return a+'–'+b+' ₽';
+  }
+  const n=lo||hi;
+  return n?p58sp(n)+' ₽':'';
+}
+
+function p58cutDiv(h, from){
+  if(from<0)return {html:h,cut:''};
+  const open=h.indexOf('<div', from);
+  if(open<0||open-from>80)return {html:h,cut:''};
+  let i=open,depth=0;
+  while(i<h.length){
+    const a=h.indexOf('<div', i);
+    const b=h.indexOf('</div>', i);
+    if(b<0)break;
+    if(a>=0&&a<b){depth++;i=a+4}
+    else{
+      depth--;i=b+6;
+      if(depth<=0){
+        return {html:h.slice(0,open)+h.slice(i),cut:h.slice(open,i),end:i};
+      }
+    }
+  }
+  return {html:h,cut:''};
+}
+function p58cutClass(h, cls){
+  const re=new RegExp('<div class="[^"]*\\b'+cls+'\\b');
+  let guard=0;
+  while(guard++<8){
+    const m=re.exec(h);
+    if(!m)break;
+    const r=p58cutDiv(h, m.index);
+    if(!r.cut)break;
+    h=r.html;
+    re.lastIndex=0;
+  }
+  return h;
+}
+function p58cutLbl(h, lbl){
+  const marks=[
+    '<div class="f bchar"',
+    '<div class="f"><div class="lbl">'+lbl,
+    '<div class="f"><div class="lbl" style="margin-top:6px">'+lbl
+  ];
+  marks.forEach(function(mark){
+    let guard=0;
+    while(guard++<6){
+      const i=h.indexOf(mark);
+      if(i<0)break;
+      const r=p58cutDiv(h, i);
+      if(!r.cut)break;
+      h=r.html;
+    }
+  });
+  return h;
+}
+function p58hasOld(h){
+  if(!h)return false;
+  if(/\bbchar\b/.test(h))return true;
+  if(/<div class="lbl">Что ищем/.test(h))return true;
+  if(/Общая площадь от, м²/.test(h))return true;
+  if(/class="p46-price"/.test(h)&&/<div class="lbl">Что ищем/.test(h))return true;
+  return false;
+}
+function p58stripOld(h){
+  if(!h)return h;
+  h=p58cutClass(h,'bchar');
+  h=p58cutLbl(h,'Что ищем');
+  h=p58cutLbl(h,'Что ищем · покупка 1');
+  h=h.replace(/<div class="hint" style="margin-bottom:6px">Где ищем[\s\S]*?<\/div>/,'');
+  return h;
+}
+
+function p58typeBlock(j){
+  if(p58isNew()){
+    return '<div class="f"><div class="lbl">Что ищете</div>'+
+      '<div class="p48-sum"><b>Новостройка</b></div></div>';
+  }
+  const title=(A&&A.goal==='alt')?'Что покупаете':'Что ищете';
+  let chips='';
+  try{
+    if(typeof bChips==='function')chips=bChips(j,'lt',p58blt());
+    else if(typeof chips==='function')chips=chips('ltype',p58blt());
+  }catch(e){}
+  if(!chips)return '';
+  return '<div class="f"><div class="lbl">'+title+'</div>'+chips+'</div>';
+}
+function p58addrNames(j){
+  const bits=[];
+  function add(list){
+    (list||[]).forEach(function(x){if(x&&bits.indexOf(x)<0)bits.push(x)});
+  }
+  try{if(typeof bDist==='function')add(bDist(j))}catch(e){}
+  try{add(A&&A.dist)}catch(e){}
+  try{
+    if(typeof p44get==='function')add(p44get(p58isNew()?'g':('b'+j)));
+  }catch(e){}
+  return bits;
+}
+function p58addrBlock(j){
+  const k=p58isNew()?'g':('b'+j);
+  const lab='Где ищете'+(typeof bN==='function'&&bN()>1?' · покупка '+(j+1):'');
+  const names=p58addrNames(j);
+  try{
+    if(names.length&&typeof p44set==='function')p44set(k,names.slice());
+    else if(names.length&&typeof bSet==='function')bSet(j,'dist',names.slice());
+  }catch(e){}
+  let loc='';
+  try{
+    if(typeof locIn==='function')loc=locIn(k,'Город или адрес · поиск');
+  }catch(e){}
+  if(names.length&&(!loc||loc.indexOf('p44-chip')<0)&&!(loc&&names.some(function(n){return loc.indexOf(p58esc(n))>=0||loc.indexOf(n)>=0}))){
+    const chips=(typeof p44html==='function'?p44html(k):'');
+    const extra=chips||('<div class="chips">'+names.map(function(x){return '<span class="on">'+p58esc(x)+'</span>'}).join('')+'</div>');
+    if(loc)loc=extra+loc;
+    else loc=extra;
+  }
+  if(!loc){
+    loc='<div class="chips">'+names.map(function(x){return '<span class="on">'+p58esc(x)+'</span>'}).join('')+'</div>';
+    try{
+      if(typeof p48openDist==='function'){
+        loc+='<button class="btn ghost" style="width:100%;padding:7px;margin-top:4px" onclick="p48openDist()">Выбрать районы</button>';
+      }
+    }catch(e){}
+  }
+  return '<div class="f"><div class="lbl">'+lab+'</div>'+loc+'</div>';
+}
+function p58roomsBlock(j){
+  const lt=p58lt(j);
+  if(lt==='house')return '';
+  if(lt==='room'){
+    return '<div class="f"><div class="lbl">Коммуналка</div>'+
+      '<div class="hint">Сколько комнат, всего комнат в квартире, соседи, площадь</div>'+
+      '<button class="btn ghost" style="width:100%;padding:7px;margin-top:4px" onclick="go(\'kom\')">Параметры коммуналки</button></div>';
+  }
+  const opts=[['st','Студия'],['1','1'],['2','2'],['3','3'],['4','4+']];
+  let ch='';
+  try{
+    if(typeof bChips==='function')ch=bChips(j,'lrooms',opts,1);
+    else if(typeof chips==='function')ch=chips('lrooms',opts,true);
+  }catch(e){}
+  if(!ch)return '';
+  return '<div class="f"><div class="lbl">Комнат</div>'+ch+'</div>';
+}
+function p58lt(j){
+  if(p58isNew())return 'new';
+  try{if(typeof bLt==='function'){const v=bLt(j);if(v)return v}}catch(e){}
+  return (A&&A.ltype)||'sec';
+}
+function p58areaBlock(j){
+  const lt=p58lt(j);
+  if(lt==='room')return '';
+  let des='',lo='',hi='';
+  try{des=A&&A.adesired||''}catch(e){}
+  try{
+    if(typeof aRange==='function'){const r=aRange();lo=r[0]||'';hi=r[1]||''}
+  }catch(e){}
+  const lab=lt==='house'?'Площадь дома':'Общая площадь';
+  const aman=A&&A.aman;
+  return '<div class="f"><div class="lbl">'+lab+', м² · желаемая ±10%</div>'+
+    '<div class="row"><input placeholder="желаемая" inputmode="decimal" value="'+p58esc(des)+
+    '" oninput="A.adesired=this.value;A.aman=0;try{if(typeof bSet===\'function\')bSet('+j+',\'adesired\',this.value)}catch(e){};var r=typeof aRange===\'function\'?aRange():[0,0];var f=this.parentNode.parentNode.querySelectorAll(\'.ar input\');if(f[0])f[0].value=r[0]||\'\';if(f[1])f[1].value=r[1]||\'\'"></div>'+
+    '<div class="row ar" style="margin-top:5px"><input placeholder="от" inputmode="decimal" value="'+p58esc(lo)+
+    '" oninput="A.amin=this.value;A.amax=A.amax||String(typeof aRange===\'function\'?aRange()[1]:\'\');A.aman=1;try{if(typeof bSet===\'function\'){bSet('+j+',\'amin\',A.amin);bSet('+j+',\'aman\',1)}}catch(e){}">'+
+    '<input placeholder="до" inputmode="decimal" value="'+p58esc(hi)+
+    '" oninput="A.amax=this.value;A.amin=A.amin||String(typeof aRange===\'function\'?aRange()[0]:\'\');A.aman=1;try{if(typeof bSet===\'function\'){bSet('+j+',\'amax\',A.amax);bSet('+j+',\'aman\',1)}}catch(e){}"></div>'+
+    '<div class="hint">'+(aman
+      ?'Диапазон изменён вручную · <a href="#" onclick="A.aman=0;A.amin=\'\';A.amax=\'\';try{if(typeof bSet===\'function\'){bSet('+j+',\'aman\',0);bSet('+j+',\'amin\',\'\');bSet('+j+',\'amax\',\'\')}}catch(e){}show(cur,true);return false">вернуть ±10%</a>'
+      :'От/до = желаемая ±10%, можно изменить.')+'</div></div>';
+}
+function p58floorBlock(){
+  const lt=p58lt(p58j());
+  if(lt==='house')return '';
+  try{if(typeof p56floorChips==='function')return p56floorChips()}catch(e){}
+  try{
+    if(typeof chips==='function'){
+      return '<div class="f p56-floor"><div class="lbl">Этаж</div>'+
+        chips('need',[['nf1','Не первый этаж'],['ntop','Не последний этаж'],['top','Последний этаж']],1)+
+        '</div>';
+    }
+  }catch(e){}
+  return '';
+}
+function p58priceBlock(j){
+  let lo='',hi='';
+  try{
+    if(typeof pRange==='function'){const r=pRange();lo=p58sp(r[0]);hi=p58sp(r[1])}
+  }catch(e){}
+  const pman=A&&A.pman;
+  let hint='';
+  if(pman)hint='';
+  else hint='От бюджета −1 млн до +10% — запас на торг. ';
+  hint+='Можно изменить вручную';
+  if(pman)hint+=' · <a href="#" onclick="A.pman=0;A.pmin=\'\';A.pmax=\'\';try{if(typeof bSet===\'function\'){bSet('+j+',\'pman\',0);bSet('+j+',\'pmin\',\'\');bSet('+j+',\'pmax\',\'\')}}catch(e){}show(cur,true);return false">вернуть по умолчанию</a>';
+  hint+='.';
+  let remain='';
+  try{
+    if(A&&A.goal==='alt'&&typeof p46remain==='function'&&typeof p46fmt==='function'){
+      const r=p46remain();
+      if(r>0)remain='<div class="p46-remain">Останется у вас после сделок: <b>'+p46fmt(r)+'</b></div>';
+    }
+  }catch(e){}
+  return '<div class="f"><div class="lbl">Цена, ₽ · от бюджета −1 млн до +10%</div>'+
+    '<div class="row"><input placeholder="от" inputmode="numeric" value="'+p58esc(lo)+
+    '" oninput="A.pmin=this.value;A.pmax=A.pmax||String(typeof pRange===\'function\'?pRange()[1]:\'\');A.pman=1;try{if(typeof bSet===\'function\'){bSet('+j+',\'pmin\',A.pmin);bSet('+j+',\'pman\',1)}}catch(e){}">'+
+    '<input placeholder="до" inputmode="numeric" value="'+p58esc(hi)+
+    '" oninput="A.pmax=this.value;A.pmin=A.pmin||String(typeof pRange===\'function\'?pRange()[0]:\'\');A.pman=1;try{if(typeof bSet===\'function\'){bSet('+j+',\'pmax\',A.pmax);bSet('+j+',\'pman\',1)}}catch(e){}"></div>'+
+    '<div class="hint">'+hint+'</div>'+remain+'</div>';
+}
+
+
+function p58favs(){
+  if(typeof A!=='object'||!A)return [];
+  if(!Array.isArray(A.flist))A.flist=[];
+  return A.flist;
+}
+function p58shortUrl(u){
+  u=String(u||'');
+  const s=u.replace(/^https?:\/\/(www\.)?/i,'');
+  return s.length>42?s.slice(0,40)+'…':s;
+}
+function p58plat(u){
+  try{if(typeof plat==='function')return plat(u)}catch(e){}
+  u=String(u||'');
+  if(/cian\.ru/i.test(u))return 'Циан';
+  if(/avito\.ru/i.test(u))return 'Авито';
+  if(/domclick\.ru/i.test(u))return 'Домклик';
+  if(/realty\.ya|yandex\.ru/i.test(u))return 'Яндекс';
+  return 'ссылка';
+}
+window.p58pickFav=function(i){
+  if(typeof A!=='object'||!A)return;
+  i=+i;
+  A.fpick=(A.fpick===i)?null:i;
+  try{if(typeof saveSt==='function')saveSt()}catch(e){}
+  try{if(typeof show==='function'&&typeof cur==='string')show(cur,true)}catch(e){}
+};
+window.p58addFav=function(){
+  if(typeof A!=='object'||!A)return;
+  const inp=document.getElementById('p58-newlink');
+  const u=((inp&&inp.value)||A.newlink||'').trim();
+  if(!/^https?:\/\/\S+\.\S+/.test(u)){
+    if(inp)inp.setAttribute('aria-invalid','true');
+    return;
+  }
+  A.flist=A.flist||[];
+  if(!A.flist.some(function(o){return o&&o.u===u}))A.flist.push({u:u,n:''});
+  if(inp)inp.value='';
+  A.newlink='';
+  try{if(typeof saveSt==='function')saveSt()}catch(e){}
+  try{if(typeof show==='function'&&typeof cur==='string')show(cur,true)}catch(e){}
+};
+function p58favAddHtml(){
+  return '<div class="p58-fav-add"><input id="p58-newlink" type="url" placeholder="https:// ссылка на объявление" aria-label="Ссылка на объявление" onkeydown="if(event.key===\'Enter\'){p58addFav();event.preventDefault()}">'+
+    '<button type="button" class="btn ghost" style="width:100%;padding:7px;margin-top:4px" onclick="p58addFav()">Добавить ссылку</button></div>';
+}
+function p58favCard(o,i,mode){
+  const on=A&&A.fpick===i;
+  const name=p58shortUrl(o&&o.u);
+  const pl=p58plat(o&&o.u);
+  const note=o&&o.n?('<div class="hint">'+p58esc(o.n)+'</div>'):'';
+  const href=o&&o.u&&/^https?:\/\//i.test(o.u)?'<a href="'+p58esc(o.u)+'" target="_blank" rel="noopener">открыть</a>':'';
+  const pick=mode==='compact'&&!on?'':(
+    '<button type="button" class="btn ghost" onclick="p58pickFav('+i+')">'+
+    (on?'Выбран для покупки':'Выбрать для покупки')+'</button>'
+  );
+  return '<div class="p58-fav-card'+(on?' on':'')+'">'+
+    '<div class="hint">'+p58esc(pl)+'</div>'+
+    '<div class="p58-fav-url">'+(name?p58esc(name):'Объект без ссылки')+'</div>'+
+    note+
+    '<div class="p58-fav-act">'+href+pick+'</div></div>';
+}
+function p58favHtml(mode){
+  if(!p58isBuy())return '';
+  const F=p58favs();
+  const full=mode!=='compact';
+  let cards='';
+  if(F.length){
+    cards=F.map(function(o,i){return p58favCard(o,i,mode)}).join('');
+  }else{
+    cards='<div class="hint">Пока нет объектов, которые вы сохранили. Добавьте ссылку на объявление — она останется здесь, в избранном и в объектах.</div>';
+  }
+  const more='<div class="hint" style="margin-top:6px"><a href="#" class="gld" onclick="go(\'fav\');return false">Избранное</a>'+
+    (full?' · <a href="#" class="gld" onclick="go(\'live\');return false">Объекты</a>':'')+'</div>';
+  return '<div class="f p58-fav"><div class="lbl">Выбранные объекты'+(F.length?' · '+F.length:'')+'</div>'+
+    cards+(full?p58favAddHtml():'')+more+'</div>';
+}
+
+function p58fmtM(n){
+  n=Math.round(Number(n)||0);
+  if(!n)return '';
+  try{if(typeof fmt==='function')return fmt(n)}catch(e){}
+  return p58sp(n)+' ₽';
+}
+function p58vMkt(){
+  const out={mkt:0,lo:0,hi:0,n:0};
+  try{
+    if(typeof vEst!=='function'||typeof vN!=='function'||!(typeof sells==='function'&&sells()))return out;
+    const n=vN();
+    for(let j=0;j<n;j++){
+      const e=vEst(j)||{};
+      if(+e.mkt>0){out.mkt+=+e.mkt;out.n++}
+      if(+e.lo>0)out.lo+=+e.lo;
+      else if(+e.mkt>0)out.lo+=+e.mkt;
+      if(+e.hi>0)out.hi+=+e.hi;
+      else if(+e.mkt>0)out.hi+=+e.mkt;
+    }
+  }catch(e){}
+  return out;
+}
+function p58fixSumMkt(h){
+  if(!h)return h;
+  let sellsOn=false;
+  try{sellsOn=typeof sells==='function'&&!!sells()}catch(e){}
+  if(!sellsOn)return h;
+  const e=p58vMkt();
+  if(!(e.mkt>0))return h;
+  const fork=e.lo&&e.hi&&e.hi!==e.lo;
+  const big=fork?(p58fmtM(e.lo)+' – '+p58fmtM(e.hi)):('~'+p58fmtM(e.mkt));
+  const mid=fork?('<div class="hint">Середина: ~'+p58fmtM(e.mkt)+'</div>'):'';
+  function repl(m,lbl,old){
+    let block=lbl+'<div class="big">'+big+'</div>'+mid;
+    return block;
+  }
+  if(/<div class="lbl">Рыночная цена/.test(h)){
+    h=h.replace(/(<div class="lbl">Рыночная цена[^<]*<\/div>)\s*<div class="big">[\s\S]*?<\/div>/,repl);
+  }else if(/<div class="lbl">Вы можете получить за /.test(h)){
+    h=h.replace(/(<div class="lbl">Вы можете получить за [^<]*<\/div>)\s*<div class="big">[\s\S]*?<\/div>/,function(m){
+      return '<div class="lbl">Рыночная цена</div><div class="big">'+big+'</div>'+mid;
+    });
+  }
+  h=h.replace('Заполните аналоги на этапе 1.','По рыночной цене, которую вы получили на этапе 1.');
+  return h;
+}
+function p58patchReal(h){
+  h=p58fixSumMkt(h);
+  if(p58isBuy()&&h.indexOf('class="p58-fav"')<0){
+    h=p58insertBefore(h, p58favHtml('compact'), [
+      '<div class="f"><div class="lbl">Объекты под ваш бюджет',
+      '<div class="f"><div class="lbl">Что впереди'
+    ]);
+  }
+  return h;
+}
+function p58patchLive(h){
+  if(!p58isBuy()||!h||h.indexOf('class="p58-fav"')>=0)return h;
+  const block=p58favHtml('compact');
+  const lock=h.indexOf('class="p48-lock"');
+  if(lock>=0){
+    const end=h.indexOf('</div></div>', lock);
+    if(end>=0)return h.slice(0,end+12)+block+h.slice(end+12);
+  }
+  return block+h;
+}
+
+function p58searchHtml(j){
+  if(j==null)j=p58j();
+  p58sync();
+  if(p58isNew()){
+    try{A.ltype='new'}catch(e){}
+  }
+  return p58favHtml('full')+'<div class="p58-search">'+
+    p58typeBlock(j)+
+    p58addrBlock(j)+
+    p58roomsBlock(j)+
+    p58areaBlock(j)+
+    p58floorBlock()+
+    p58priceBlock(j)+
+    '<button type="button" class="btn ghost p58-go" onclick="go(\'live\')">Смотреть объекты</button>'+
+    '</div>';
+}
+function p58summaryHtml(){
+  p58sync();
+  const parts=[];
+  const typ=p58isNew()?'Новостройка':p58typeLabel(p58lt(p58j()));
+  if(typ)parts.push(typ);
+  const rooms=p58roomsTxt();if(rooms)parts.push(rooms);
+  const area=p58areaTxt();if(area)parts.push(area);
+  const fl=p58floorTxt();if(fl)parts.push(fl);
+  const pr=p58priceTxt();if(pr)parts.push(pr);
+  const ad=p58addrTxt();if(ad)parts.push(ad);
+  if(!parts.length)return '';
+  const edit=p58isNew()?'nb1':'s6';
+  return '<div class="card p58-sum"><b>Что ищете</b>'+
+    '<div class="p58-line">'+p58esc(parts.join(' · '))+'</div>'+
+    '<div class="p58-line"><a href="#" class="gld" onclick="go(\''+edit+'\');return false">изменить</a>'+
+    ' · <a href="#" class="gld" onclick="go(\'live\');return false">Объекты</a></div></div>';
+}
+
+function p58insertBefore(h, html, marks){
+  if(!html)return h;
+  for(let i=0;i<marks.length;i++){
+    const at=h.indexOf(marks[i]);
+    if(at>=0)return h.slice(0,at)+html+h.slice(at);
+  }
+  return html+h;
+}
+function p58patchSearch(h){
+  if(!p58isBuy())return h;
+  p58sync();
+  h=p58stripOld(h);
+  h=p58cutLbl(h,'Начните с избранного');
+  h=h.replace(/<div class="card"><b>Начните с избранного[\s\S]*?<\/div>/,'');
+  if(h.indexOf('class="p58-search"')>=0)return h;
+  return p58insertBefore(h, p58searchHtml(p58j()), [
+    '<div class="f"><div class="lbl">Что важно в новом жилье',
+    '<div class="f"><div class="lbl">Что важно',
+    '<div class="f"><div class="lbl">Подберите ЖК',
+    '<div class="card"><b>Начните с избранного',
+    '<div class="card">'
+  ]);
+}
+function p58patchSum(h){
+  if(!p58isBuy())return h;
+  const had=p58hasOld(h);
+  if(had)h=p58stripOld(h);
+  if(!had&&h.indexOf('class="p58-sum"')<0&&h.indexOf('class="p58-search"')<0){
+    // нет старой формы — не добавляем карточку, чтобы не плодить дубли
+    return h;
+  }
+  if(h.indexOf('class="p58-sum"')>=0||h.indexOf('class="p58-search"')>=0)return h;
+  return p58insertBefore(h, p58summaryHtml(), [
+    '<div class="f">',
+    '<div class="card">'
+  ]);
+}
+
+window.p58searchHtml=p58searchHtml;
+window.p58summaryHtml=p58summaryHtml;
+window.p58sync=p58sync;
+window.p58favHtml=p58favHtml;
+window.p58favs=p58favs;
+
+try{
+  if(typeof needOpts==='function'&&!needOpts.__p58){
+    const no=needOpts;
+    needOpts=function(){
+      const L=no.apply(this,arguments)||[];
+      return L.filter(function(it){
+        const k=it&&it[0];
+        return k&&P58_DROP_NEED.indexOf(k)<0&&P58_FLOOR.indexOf(k)<0;
+      });
+    };
+    needOpts.__p58=1;
+  }
+}catch(e){}
+try{
+  if(typeof needChips==='function'&&!needChips.__p58){
+    const nc=needChips;
+    needChips=function(){
+      p58migNeed();
+      const keep=((A&&A.need)||[]).filter(function(x){return P58_FLOOR.indexOf(x)>=0});
+      const h=nc.apply(this,arguments);
+      try{
+        if(A){
+          const cur=Array.isArray(A.need)?A.need.slice():[];
+          keep.forEach(function(x){if(cur.indexOf(x)<0)cur.push(x)});
+          A.need=cur.filter(function(x){return P58_DROP_NEED.indexOf(x)<0});
+        }
+      }catch(e){}
+      return h;
+    };
+    needChips.__p58=1;
+  }
+}catch(e){}
+
+try{
+  if(typeof bChar==='function'&&!bChar.__p58){
+    bChar=function(j){return p58searchHtml(j)};
+    bChar.__p58=1;
+  }
+}catch(e){}
+
+function p58wrap(id, fn){
+  try{
+    if(!SCR||!SCR[id]||typeof SCR[id].b!=='function')return;
+    const o=SCR[id].b;
+    if(o.__p58)return;
+    SCR[id].b=function(){
+      let h=o.apply(this,arguments);
+      try{h=fn(h)}catch(e){try{if(typeof logErr==='function')logErr('p58-'+id,e)}catch(x){}}
+      return h;
+    };
+    SCR[id].b.__p58=1;
+  }catch(e){}
+}
+
+P58_SEARCH.forEach(function(id){p58wrap(id, p58patchSearch)});
+P58_SUM.forEach(function(id){p58wrap(id, p58patchSum)});
+p58wrap('sum', p58patchReal);
+p58wrap('live', p58patchLive);
+
+function p58revealMkt(){
+  try{
+    if(typeof cur==='string'&&cur!=='sum')return;
+    const body=document.getElementById('body');
+    if(!body)return;
+    const e=p58vMkt();
+    if(!(e.mkt>0))return;
+    const fork=e.lo&&e.hi&&e.hi!==e.lo;
+    const bigTxt=fork?(p58fmtM(e.lo)+' – '+p58fmtM(e.hi)):('~'+p58fmtM(e.mkt));
+    const midTxt=fork?('Середина: ~'+p58fmtM(e.mkt)):'';
+    const f=[...body.querySelectorAll('.f')].find(function(el){
+      const l=el.querySelector('.lbl');
+      return l&&/^(Рыночная цена|Вы можете получить)/.test((l.innerText||'').trim());
+    });
+    if(!f)return;
+    const lbl=f.querySelector('.lbl');
+    if(lbl&&/^Вы можете получить/.test((lbl.innerText||'').trim()))lbl.textContent='Рыночная цена';
+    let big=f.querySelector('.big');
+    if(big){
+      const det=big.closest('details');
+      if(det&&f.contains(det)){
+        const head=f.querySelector('.c21-qblock')||f.querySelector('.c21-qhead')||lbl;
+        const at=head&&head.parentNode===f?head.nextSibling:(head&&head.closest('.c21-qblock')?head.closest('.c21-qblock').nextSibling:det);
+        f.insertBefore(big, at||det);
+      }
+      big.textContent=bigTxt;
+    }else{
+      big=document.createElement('div');
+      big.className='big p58-mkt';
+      big.textContent=bigTxt;
+      const block=f.querySelector('.c21-qblock');
+      if(block&&block.nextSibling)f.insertBefore(big, block.nextSibling);
+      else if(block)f.appendChild(big);
+      else if(lbl&&lbl.parentNode)lbl.parentNode.insertBefore(big, lbl.nextSibling);
+      else f.insertBefore(big, f.firstChild);
+    }
+    if(midTxt){
+      let mid=[...f.querySelectorAll('.hint, .c19-mb')].find(function(el){return /Середина:/.test(el.innerText||'')});
+      if(mid){
+        const det=mid.closest('details');
+        if(det&&f.contains(det)){
+          if(mid.classList.contains('c19-mb')){
+            const h=document.createElement('div');
+            h.className='hint';
+            h.textContent=midTxt;
+            if(big&&big.parentNode)big.parentNode.insertBefore(h, big.nextSibling);
+            else f.insertBefore(h, det);
+            mid=h;
+          }else if(big&&big.parentNode)big.parentNode.insertBefore(mid, big.nextSibling);
+        }else mid.textContent=midTxt;
+      }else{
+        const h=document.createElement('div');
+        h.className='hint';
+        h.textContent=midTxt;
+        if(big&&big.parentNode)big.parentNode.insertBefore(h, big.nextSibling);
+        else f.appendChild(h);
+      }
+    }
+  }catch(err){try{if(typeof logErr==='function')logErr('p58-mkt',err)}catch(x){}}
+}
+
+try{
+  if(typeof show==='function'&&!show.__p58){
+    const sh=show;
+    show=function(id){
+      try{if(P58_SEARCH.indexOf(id)>=0||P58_SUM.indexOf(id)>=0||id==='sum'||id==='live'||id==='fav')p58sync()}catch(e){}
+      const r=sh.apply(this,arguments);
+      try{if((id==='sum'||(typeof cur==='string'&&cur==='sum'))||arguments.length===0)p58revealMkt();
+          else if(id==null&&typeof cur==='string'&&cur==='sum')p58revealMkt();
+          if(typeof cur==='string'&&cur==='sum')p58revealMkt()}catch(e){}
+      return r;
+    };
+    show.__p58=1;
+  }
+}catch(e){}
+window.p58revealMkt=p58revealMkt;
 })();
 // ===== n29 END
 
