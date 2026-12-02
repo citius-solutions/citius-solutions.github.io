@@ -2406,7 +2406,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 21:02';
+var APPV='02.12.2026 21:51';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -16331,6 +16331,236 @@ p71wrapOpen();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',p71wrapOpen);
 else p71wrapOpen();
 setTimeout(p71wrapOpen,0);
+})();
+// p72: карточка «Сами / С Ситиусом» — срок в обеих колонках, вёрстка, без пустоты;
+// экран «Объект · проверяет сервис»: ЕГРН без имени собственника, без демо-данных и служебных фраз
+(function(){
+var P72_HINT='Сроки банков, Росреестра и опеки от агента не зависят. Ситиус берёт на себя работу и риски ошибок, а не ускоряет закон.';
+var P72_AUTO='Апп проверит сам по данным ЕГРН';
+var P72_SELLER='Попросите продавца заказать выписку ЕГРН на Госуслугах и показать её. Выписка подписана Росреестром — подделку видно.';
+var P72_SELLER_LBL='Собственник — по выписке, которую продавец закажет на Госуслугах';
+var P72_PEND='проверим по выписке';
+
+// Срок до ключей: вся цепочка сделки (проверка 8 — при покупке, договор и банк 9, регистрация, расчёт и передача 10)
+// считается, пока этап 10 не пройден, — даже если отметки «готов» стоят у 8 и 9. Цифры — из WK(): 8 — 3–7 дн.,
+// 9 — 5–14 дн. (+15 при опеке), 10 — 9–13 дн. (регистрация 7–9 раб. дней, ст. 16 218-ФЗ). Новых цифр не вводим.
+function p72dealStages(){
+  try{
+    return (typeof STAGES!=='undefined'?STAGES:[]).filter(function(s){return s.show()&&(s.n===8||s.n===9||s.n===10)}).map(function(s){return s.n});
+  }catch(e){return []}
+}
+function p72wrapTotals(){
+  if(typeof workTotals!=='function'||workTotals.__p72)return;
+  const wt0=workTotals;
+  workTotals=function(){
+    const t=wt0.apply(this,arguments);
+    try{
+      if(typeof done!=='undefined'&&!done.has(10)){
+        p72dealStages().forEach(function(n){
+          if(!done.has(n)){return}
+          const w=typeof WK==='function'?WK(n):null;
+          if(w&&w.d){t.dmin+=+w.d[0]||0;t.dmax+=+w.d[1]||0}
+        });
+      }
+    }catch(e){}
+    return t;
+  };
+  workTotals.__p72=1;
+  try{window.workTotals=workTotals}catch(e){}
+}
+function p72termText(t){
+  const a=Math.max(0,+(t&&t.dmin)||0),b=Math.max(0,+(t&&t.dmax)||0);
+  if(!a&&!b)return 'всё сделано';
+  try{if(typeof spanW==='function')return spanW(a,b)}catch(e){}
+  try{if(typeof wk==='function')return a===b?wk(a):wk(a)+'–'+wk(b)}catch(e){}
+  return a===b?a+' дн.':a+'–'+b+' дн.';
+}
+function p72esc(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function p72row(lab,a,b){
+  return '<tr><th scope="row">'+p72esc(lab)+'</th><td>'+p72esc(a)+'</td><td>'+p72esc(b)+'</td></tr>';
+}
+function p72table(t){
+  const term=p72termText(t);
+  return '<table class="p72-cmp">'
+    +'<thead><tr><th></th><th>Сами</th><th>С Ситиусом<span class="p72-sub">ваше участие</span></th></tr></thead>'
+    +'<tbody>'
+    +p72row('Шагов',t.st,t.ys)
+    +p72row('Документов собрать',t.dc,t.yd)
+    +p72row('Визитов в организации',t.vs,t.yv)
+    +p72row('Срок до ключей',term,term)
+    +'</tbody></table>'
+    +'<div class="hint p72-hint">'+P72_HINT+'</div>';
+}
+function p72fixWorkHtml(h){
+  const t=typeof workTotals==='function'?workTotals():null;
+  if(!t)return h;
+  const tbl=p72table(t);
+  if(/Документов собрать/.test(h)){
+    h=h.replace(/<table\b[\s\S]*?<\/table>\s*(?:<div class="hint">[\s\S]*?<\/div>)?/,tbl);
+    h=h.replace(/<div class="f">\s*(<table class="p72-cmp")/,'<div class="f p72-work">$1');
+  }
+  return h;
+}
+function p72wrapWork(){
+  if(!(typeof SCR==='object'&&SCR.work&&typeof SCR.work.b==='function')||SCR.work.b.__p72)return;
+  const b0=SCR.work.b;
+  SCR.work.b=function(){
+    let h=b0.apply(this,arguments);
+    try{h=p72fixWorkHtml(h)}catch(e){}
+    return h;
+  };
+  SCR.work.b.__p72=1;
+}
+function p72fixWorkGap(){
+  const root=document.getElementById('body');
+  if(!root)return;
+  root.querySelectorAll('.p72-work, .f').forEach(function(box){
+    if(!box.querySelector||!box.querySelector('table.p72-cmp, table'))return;
+    if(!/Документов собрать/.test(box.innerText||''))return;
+    if(!box.classList.contains('p72-work'))box.classList.add('p72-work');
+    const table=box.querySelector('table');
+    [].slice.call(box.querySelectorAll(':scope > .c21-qblock, :scope > .c21-qhead-solo, :scope > .c21-qhead')).forEach(function(el){
+      if(table&&el.compareDocumentPosition(table)&4)el.parentNode&&el.parentNode.removeChild(el);
+    });
+    [].slice.call(box.childNodes).forEach(function(n){
+      if(n.nodeName==='BR'||(n.nodeType===3&&!String(n.textContent).trim()))n.parentNode&&n.parentNode.removeChild(n);
+    });
+    if(!box.querySelector('.p72-hint')){
+      const h=document.createElement('div');
+      h.className='hint p72-hint';
+      h.textContent=P72_HINT;
+      if(table&&table.nextSibling)table.parentNode.insertBefore(h,table.nextSibling);
+      else if(table)table.parentNode.appendChild(h);
+    }
+  });
+}
+
+function p72patchSecData(){
+  try{
+    if(typeof MD==='object'&&MD&&!MD.p)MD.p=['m-p','у продавца'];
+    if(typeof ST==='object'&&ST&&!ST.pend)ST.pend=['',P72_PEND];
+    if(typeof OBJ==='undefined'||!OBJ||OBJ.__p72)return;
+    const hrefOf=function(html,fb){
+      const m=String(html||'').match(/href="([^"]+)"/);
+      return (m&&m[1])||fb||'';
+    };
+    const link=function(href,lab){
+      try{if(typeof xa==='function'&&href)return xa(href,lab)}catch(e){}
+      return lab;
+    };
+    const egrn=(typeof OL==='object'&&OL&&OL.egrn)||'https://lk.rosreestr.ru/eservices/real-estate-objects-online';
+    for(let i=0;i<OBJ.length;i++){
+      const row=OBJ[i],plain=String(row[0]||'').replace(/<[^>]+>/g,'');
+      if(/ЕГРН: собственник, обременения, аресты/.test(plain)||/ЕГРН: обременения, аресты/.test(plain)){
+        row[0]=link(hrefOf(row[0],egrn),'ЕГРН: обременения, аресты');
+        row[1]='a';row[2]='pend';row[3]=P72_PEND;
+      }else if(/история переходов прав/.test(plain)){
+        row[2]='pend';row[3]=P72_PEND;
+        if(row[1]==='a')row[1]='a';
+      }else if(row[1]==='a'&&(row[2]==='ok'||row[2]==='warn')){
+        row[2]='pend';row[3]=P72_PEND;
+      }
+    }
+    const hasSeller=OBJ.some(function(r){return /Собственник — по выписке/.test(String(r[0]||'').replace(/<[^>]+>/g,''))});
+    if(!hasSeller){
+      let at=-1;
+      for(let i=0;i<OBJ.length;i++){
+        if(/ЕГРН: обременения, аресты/.test(String(OBJ[i][0]||'').replace(/<[^>]+>/g,''))){at=i;break}
+      }
+      OBJ.splice(at>=0?at+1:1,0,[P72_SELLER_LBL,'p','pend','']);
+    }
+    OBJ.__p72=1;
+  }catch(e){}
+}
+function p72wrapTip(){
+  if(typeof tipText!=='function'||tipText.__p72)return;
+  const tt=tipText;
+  tipText=function(c,t){
+    const s=String(t||'').replace(/<[^>]+>/g,'');
+    if(c==='m-p'||/у продавца/.test(s))return P72_SELLER;
+    if(c==='m-a'||/^авто$/.test(s))return P72_AUTO;
+    let r=tt.apply(this,arguments);
+    r=String(r||'').replace(/\s*В прототипе это пример\.?/g,'').replace(/\s*В прототипе — пример[^.]*\.?/g,'');
+    if(/автоматически|загружаем/.test(s))r=r.replace(/\s*В прототипе это пример\.?/g,'')||'Апп получит эти данные сам, без вашего участия.';
+    return r;
+  };
+  tipText.__p72=1;
+  try{window.tipText=tipText}catch(e){}
+}
+function p72stripJunk(){
+  try{
+    if(typeof document!=='undefined'&&document.title&&/прототип/i.test(document.title))
+      document.title=String(document.title).replace(/\s*—\s*прототип[^|]*/i,'').replace(/\s+$/,'')||'Ситиус · Сделка без агента';
+  }catch(e){}
+  const root=document.getElementById('body')||document;
+  try{
+    root.querySelectorAll('.tag, .t-warn, span, .hint').forEach(function(el){
+      const tx=(el.textContent||'').replace(/\s+/g,' ').trim();
+      if(tx==='демо-данные прототипа'||tx==='демо-данные прототипа ⚠'){
+        if(el.parentNode)el.parentNode.removeChild(el);
+      }
+    });
+  }catch(e){}
+  try{
+    root.querySelectorAll('.hint, .card, .f, p, div').forEach(function(el){
+      if(!el.childElementCount){
+        const s=el.textContent||'';
+        if(/в прототипе оплата не подключена/i.test(s))
+          el.textContent=s.replace(/\s*\(в прототипе оплата не подключена\)/i,'');
+      }else{
+        el.childNodes.forEach(function(n){
+          if(n.nodeType===3&&/в прототипе оплата не подключена/i.test(n.nodeValue||''))
+            n.nodeValue=n.nodeValue.replace(/\s*\(в прототипе оплата не подключена\)/i,'');
+          if(n.nodeType===3&&/В прототипе это пример/.test(n.nodeValue||''))
+            n.nodeValue=n.nodeValue.replace(/\s*В прототипе это пример\.?/g,'');
+        });
+      }
+    });
+  }catch(e){}
+}
+function p72afterShow(){
+  p72patchSecData();
+  p72fixWorkGap();
+  p72stripJunk();
+}
+function p72hookShow(){
+  p72wrapTotals();
+  p72wrapWork();
+  p72wrapTip();
+  p72patchSecData();
+  if(typeof show!=='function'||show.__p72)return;
+  const _show=show;
+  show=function(){
+    const r=_show.apply(this,arguments);
+    try{p72afterShow()}catch(e){}
+    return r;
+  };
+  show.__p72=1;
+  try{window.show=show}catch(e){}
+}
+p72hookShow();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',p72hookShow);
+else p72hookShow();
+setTimeout(p72hookShow,0);
+try{
+  document.head.insertAdjacentHTML('beforeend','<style>'
+    +'.p72-cmp{width:100%;border-collapse:collapse;font-size:14px;line-height:1.4;color:#1e2f4a}'
+    +'.p72-cmp th,.p72-cmp td{padding:8px 10px;vertical-align:middle;border-bottom:1px solid #e6dccb}'
+    +'.p72-cmp thead th{font-weight:600;text-align:center;font-size:13px;line-height:1.3}'
+    +'.p72-cmp th:first-child,.p72-cmp td:first-child{text-align:left;padding-left:0;font-weight:500;width:auto}'
+    +'.p72-cmp th:nth-child(2),.p72-cmp th:nth-child(3),.p72-cmp td:nth-child(2),.p72-cmp td:nth-child(3){text-align:center;width:29%;white-space:nowrap}'
+    +'.p72-cmp .p72-sub{display:block;font-weight:400;font-size:11px;line-height:1.3;margin-top:2px;opacity:.75;white-space:normal}'
+    +'.p72-hint{margin:10px 0 0;font-size:13px;line-height:1.45}'
+    +'#body .p72-work>.c21-qhead-solo,#body .p72-work>:is(.c21-qblock):has(.c21-qhead-solo){display:none}'
+    +'#body .p72-work details.c21-panel:not([open]){display:none}'
+    +'.md.m-p,.m-p{background:#1e2f4a;color:#e8dfcf;border:1px solid #5a6e8a}'
+    +'[data-theme=light] .md.m-p,[data-theme=light] .m-p{background:#f1ece0;color:#2a3f5f;border:1px solid #c8bba1}'
+    +'</style>');
+}catch(e){}
+try{p72afterShow()}catch(e){}
+try{window.p72termText=p72termText}catch(e){}
 })();
 // ===== n29 END
 
