@@ -2402,7 +2402,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 12:51';
+var APPV='02.12.2026 13:03';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -12210,8 +12210,8 @@ window.p56dcAid=p56dcAid;
     if(!vals.length)return {min:0,max:1,pct:function(){return 0}};
     const lo0=Math.min.apply(null,vals),hi0=Math.max.apply(null,vals);
     const span=Math.max(hi0-lo0,hi0*0.08,1);
-    const pad=Math.max(span*0.25,hi0*0.05);
-    const min=Math.max(0,lo0-pad),max=hi0+pad*0.12;
+    const pad=Math.max(span*0.25,hi0*0.08,5e5);
+    const min=Math.max(0,lo0-pad),max=hi0+pad;
     const den=Math.max(max-min,1);
     return {min:min,max:max,pct:function(v){return Math.max(0,Math.min(100,(Number(v)-min)/den*100))}};
   }
@@ -12485,6 +12485,11 @@ window.p56dcAid=p56dcAid;
   window.p57est=p57est;
   window.p57place=p57place;
   window.p57reshape=p57reshape;
+  window.p57axis=p57axis;
+  window.p57inner=p57inner;
+  window.p57cmpParts=p57cmpParts;
+  window.p57ownLab=p57ownLab;
+  window.p57overPc=p57overPc;
 })();
 // p58 (2.12): этап «Подбор и покупка» и аналоги — единый блок поиска, как на старте / в Объектах.
 // На альтернативе, простой покупке и новостройке старая карточка «Что ищем» (комнаты,
@@ -12894,8 +12899,8 @@ function p58priceBlock(j){
   const pman=A&&A.pman;
   let hint='';
   if(pman)hint='';
-  else hint='От бюджета −1 млн до +10% — запас на торг. ';
-  hint+='Можно изменить вручную';
+  else hint='По умолчанию — от цены покупки до +5%. ';
+  hint+='Можно изменить вручную. Обычный торг — 3–5 % от цены объявления';
   if(pman)hint+=' · <a href="#" onclick="A.pman=0;A.pmin=\'\';A.pmax=\'\';try{if(typeof bSet===\'function\'){bSet('+j+',\'pman\',0);bSet('+j+',\'pmin\',\'\');bSet('+j+',\'pmax\',\'\')}}catch(e){}show(cur,true);return false">вернуть по умолчанию</a>';
   hint+='.';
   let remain='';
@@ -12905,7 +12910,7 @@ function p58priceBlock(j){
       if(r>0)remain='<div class="p46-remain">Останется у вас после сделок: <b>'+p46fmt(r)+'</b></div>';
     }
   }catch(e){}
-  return '<div class="f"><div class="lbl">Цена, ₽ · от бюджета −1 млн до +10%</div>'+
+  return '<div class="f"><div class="lbl">Ищу от / до, ₽</div>'+
     '<div class="row"><input placeholder="от" inputmode="numeric" value="'+p58esc(lo)+
     '" oninput="A.pmin=this.value;A.pmax=A.pmax||String(typeof pRange===\'function\'?pRange()[1]:\'\');A.pman=1;try{if(typeof bSet===\'function\'){bSet('+j+',\'pmin\',A.pmin);bSet('+j+',\'pman\',1)}}catch(e){}">'+
     '<input placeholder="до" inputmode="numeric" value="'+p58esc(hi)+
@@ -13395,6 +13400,755 @@ try{
   }
 }catch(e){}
 try{p59fixAboutDom();p59cleanFavQ()}catch(e){}
+})();
+// p60 (2.12): диапазон поиска покупки — одно правило везде.
+// Заполненные «Ищу от / до, ₽» — единственный источник (Объекты, Циан/Авито/Домклик, Итог, реалистичный вариант, этап 6).
+// Если пусто: от цены покупки до +5% (больше не −1 млн / +10%).
+// Подсказка: «Обычный торг — 3–5 % от цены объявления.» Без второй вилки и без «цель с торгом».
+// Если «до» выше суммы от продажи (+ свои/ипотека) больше чем на 5%: мягкая строка «Это на N % выше…» (без «!», не блокирует).
+// Не правит p6_auth_ui / p8 / p11 / p13 / p14. Площадь ±10% не меняет.
+(function(){
+if(window.__p60)return;window.__p60=1;
+
+try{
+  if(!document.getElementById('n29-p60-css')){
+    const st=document.createElement('style');st.id='n29-p60-css';
+    st.textContent=
+      '.p60-seek{margin-top:8px}'+
+      '.p60-seek .row{gap:8px}'+
+      '.p60-seek input{flex:1;min-width:0}'+
+      '.p60-note,.p60-over{font-size:12.5px;line-height:1.4;margin-top:6px;opacity:.88}'+
+      '.planpaper .p60-note,.planpaper .p60-over{font-size:12px;margin-top:6px;opacity:.8}';
+    document.documentElement.appendChild(st);
+  }
+}catch(e){}
+
+const HINT='Обычный торг — 3–5 % от цены объявления.';
+const OLD_RANGE=/от бюджета −1 млн до \+10%|От бюджета −1 млн до \+10%|от цены покупки −1 млн до \+10\s*%|От цены покупки −1 млн до \+10\s*%|Поиск от бюджета −1 млн до \+10%|−1 млн до \+10\s*%/g;
+
+function p60n(v){
+  if(typeof num==='function'){
+    try{const n=num(v);if(n>0)return n}catch(e){}
+  }
+  const n=parseInt(String(v==null?'':v).replace(/\D/g,''),10);
+  return n>0?n:0;
+}
+function p60sp(n){
+  n=Math.round(+n||0);
+  if(!n)return '';
+  try{if(typeof fmt==='function')return String(fmt(n)).replace(/\s*₽\s*$/,'')}catch(e){}
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+}
+function p60j(j){
+  if(j==null||j===''){
+    try{if(typeof bAct==='function')return bAct()}catch(e){}
+    return 0;
+  }
+  return +j||0;
+}
+function p60buyPrice(j){
+  j=p60j(j);
+  let v=0;
+  try{if(typeof bGet==='function')v=p60n(bGet(j,'bbud'))}catch(e){}
+  if(!(v>0))v=p60n(A&&A.bbud);
+  if(!(v>0))v=p60n(A&&A.pcenter);
+  return v>0?v:0;
+}
+function p60isMan(j){
+  j=p60j(j);
+  let pman,pmin,pmax;
+  try{
+    if(typeof bGet==='function'){
+      pman=bGet(j,'pman');
+      pmin=bGet(j,'pmin');
+      pmax=bGet(j,'pmax');
+    }
+  }catch(e){}
+  if(pman==null||pman==='')pman=A&&A.pman;
+  if(pmin==null||pmin==='')pmin=A&&A.pmin;
+  if(pmax==null||pmax==='')pmax=A&&A.pmax;
+  const lo=p60n(pmin),hi=p60n(pmax);
+  if(pman&&(lo>0||hi>0))return true;
+  if(lo>0&&hi>0&&pman)return true;
+  return !!(pman&&(lo||hi));
+}
+function p60manRange(j){
+  j=p60j(j);
+  let pman,pmin,pmax;
+  try{
+    if(typeof bGet==='function'){
+      pman=bGet(j,'pman');
+      pmin=bGet(j,'pmin');
+      pmax=bGet(j,'pmax');
+    }
+  }catch(e){}
+  if(pman==null||pman==='')pman=A&&A.pman;
+  if(pmin==null||pmin==='')pmin=A&&A.pmin;
+  if(pmax==null||pmax==='')pmax=A&&A.pmax;
+  const lo=p60n(pmin),hi=p60n(pmax);
+  if(!(pman||(lo>0&&hi>0)))return null;
+  if(!(lo>0)&&!(hi>0))return null;
+  if(lo>0&&hi>0)return lo<=hi?[lo,hi]:[hi,lo];
+  if(lo>0)return [lo,hi];
+  return [lo,hi];
+}
+function p60defRange(price){
+  price=p60n(price);
+  if(!(price>0))return [0,0];
+  const small=(typeof BSMALL==='number'?BSMALL:2000000);
+  if(price<small){
+    price=Math.round(price/1e4)*1e4;
+    return [price,Math.round(price*1.05/1e4)*1e4];
+  }
+  price=Math.round(price/1e5)*1e5;
+  return [price,Math.round(price*1.05/1e5)*1e5];
+}
+function p60range(j,b){
+  j=p60j(j);
+  const man=p60manRange(j);
+  if(man)return man;
+  const price=p60buyPrice(j)||p60n(b);
+  if(price>0)return p60defRange(price);
+  try{
+    if(typeof budget==='function'){
+      const bud=budget();
+      if(bud>0)return p60defRange(bud);
+    }
+  }catch(e){}
+  return [0,0];
+}
+
+function p60saleCap(){
+  if(!(typeof A!=='undefined'&&A&&A.goal==='alt'))return 0;
+  let cap=0;
+  try{if(typeof budget==='function')cap=+budget()||0}catch(e){}
+  if(cap>0)return cap;
+  let sv=0,dt=0,own=0,mort=0;
+  try{if(typeof p38ownSum==='function')sv=+p38ownSum()||0}catch(e){}
+  if(!sv){
+    try{sv=p60n(A&&A.myp)}catch(e){}
+    try{if(!sv&&typeof OB==='function'){const o=OB(0);if(o)sv=p60n(o.myp)}}catch(e){}
+    try{if(!sv&&typeof sellPrice==='function')sv=+sellPrice()||0}catch(e){}
+    try{if(!sv&&typeof saleIn==='function')sv=+saleIn()||0}catch(e){}
+  }
+  try{if(typeof sDebt==='function')dt=+sDebt()||0}catch(e){}
+  try{own=p60n(A&&A.own)}catch(e){}
+  try{mort=p60n(A&&A.mortsum)}catch(e){}
+  return Math.max(0,sv-dt)+own+mort;
+}
+function p60overText(j){
+  try{
+    if(!(typeof A!=='undefined'&&A&&A.goal==='alt'))return '';
+    const cap=p60saleCap();
+    const hi=p60range(j)[1];
+    if(!(cap>0)||!(hi>0))return '';
+    const pct=Math.round((hi/cap-1)*100);
+    if(!(pct>5))return '';
+    return 'Это на '+pct+' % выше суммы от продажи. Продавцы обычно уступают 3–5 %, на разницу нужны свои деньги или ипотека.';
+  }catch(e){return ''}
+}
+function p60overHtml(j){
+  const s=p60overText(j);
+  return s?'<div class="p60-over">'+p60esc(s)+'</div>':'';
+}
+function p60placeOver(root){
+  root=root||document.getElementById('body');
+  if(!root)return;
+  root.querySelectorAll('.p60-over').forEach(function(el){el.remove()});
+  const html=p60overHtml();
+  root.querySelectorAll('.p60-seek').forEach(function(el){
+    if(html)el.insertAdjacentHTML('beforeend',html);
+  });
+  root.querySelectorAll('.f').forEach(function(f){
+    const l=f.querySelector('.lbl');
+    const lab=((l&&l.innerText)||'').replace(/\s+/g,' ').trim();
+    if(/^Ищу от \/ до/.test(lab)){
+      if(html&&!f.querySelector('.p60-over'))f.insertAdjacentHTML('beforeend',html);
+    }
+    if(/^Бюджет$/.test(lab)){
+      if(!f.querySelector('.p60-note'))f.insertAdjacentHTML('beforeend','<div class="p60-note">'+p60esc(HINT)+'</div>');
+      if(html&&!f.querySelector('.p60-over'))f.insertAdjacentHTML('beforeend',html);
+    }
+  });
+}
+
+function p60hint(j){
+  if(p60isMan(j)||p60manRange(j)){
+    return HINT+' · <a href="#" onclick="p60resetSeek('+p60j(j)+');return false">вернуть по умолчанию</a>';
+  }
+  return 'По умолчанию — от цены покупки до +5%. Можно изменить. '+HINT;
+}
+
+function p60setSeek(j,k,v){
+  j=p60j(j);
+  try{if(A){A[k]=v;A.pman=1}}catch(e){}
+  try{if(typeof bSet==='function'){bSet(j,k,v);bSet(j,'pman',1)}}catch(e){}
+  try{
+    const other=k==='pmin'?'pmax':'pmin';
+    let cur='';
+    try{if(typeof bGet==='function')cur=bGet(j,other)||''}catch(e){}
+    if(!cur&&A)cur=A[other]||'';
+    if(!p60n(cur)){
+      const def=p60defRange(p60buyPrice(j));
+      const fill=String(k==='pmin'?def[1]:def[0]);
+      if(A)A[other]=fill;
+      try{if(typeof bSet==='function')bSet(j,other,fill)}catch(e){}
+    }
+  }catch(e){}
+  try{if(typeof saveSt==='function')saveSt()}catch(e){}
+  try{p60placeOver()}catch(e){}
+}
+function p60resetSeek(j){
+  j=p60j(j);
+  try{if(A){A.pman=0;A.pmin='';A.pmax=''}}catch(e){}
+  try{if(typeof bSet==='function'){bSet(j,'pman',0);bSet(j,'pmin','');bSet(j,'pmax','')}}catch(e){}
+  try{if(typeof saveSt==='function')saveSt()}catch(e){}
+  try{if(typeof show==='function')show(cur,true)}catch(e){}
+}
+window.p60setSeek=p60setSeek;
+window.p60resetSeek=p60resetSeek;
+window.p60range=p60range;
+window.p60overText=p60overText;
+window.p60saleCap=p60saleCap;
+
+function p60seekHtml(j){
+  j=p60j(j);
+  const r=p60range(j);
+  const lo=r[0]?p60sp(r[0]):'',hi=r[1]?p60sp(r[1]):'';
+  return '<div class="p60-seek">'+
+    '<div class="p46-plbl">Ищу от / до, ₽</div>'+
+    '<div class="row">'+
+    '<input inputmode="numeric" aria-label="Ищу от, ₽" placeholder="от" value="'+p60esc(lo)+'" oninput="p60setSeek('+j+',\'pmin\',this.value)">'+
+    '<input inputmode="numeric" aria-label="Ищу до, ₽" placeholder="до" value="'+p60esc(hi)+'" oninput="p60setSeek('+j+',\'pmax\',this.value)">'+
+    '</div>'+
+    '<div class="p60-note">'+p60hint(j)+'</div>'+p60overHtml(j)+'</div>';
+}
+function p60esc(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+}
+
+function p60injectSeek(root){
+  root=root||document.getElementById('body');
+  if(!root)return;
+  root.querySelectorAll('.p46-price').forEach(function(el){
+    if(el.parentNode&&el.parentNode.querySelector(':scope > .p60-seek, .p60-seek'))return;
+    if(el.nextElementSibling&&el.nextElementSibling.classList.contains('p60-seek'))return;
+    const lab=el.querySelector('.p46-plbl, [aria-label^="Цена покупки"]');
+    let j=0;
+    const aria=(el.querySelector('input')||{}).getAttribute('aria-label')||'';
+    const m=/покупка (\d+)/.exec(aria);
+    if(m)j=+m[1]-1;
+    el.insertAdjacentHTML('afterend',p60seekHtml(j));
+  });
+}
+function p60fixHintText(root){
+  root=root||document.getElementById('body');
+  if(!root)return;
+  root.querySelectorAll('.hint, .fx20-date, .note, .p46-phint').forEach(function(el){
+    const t=el.innerHTML||'';
+    if(!OLD_RANGE.test(t)&&t.indexOf('−1 млн')<0&&t.indexOf('+10%')<0&&t.indexOf('+10 %')<0)return;
+    OLD_RANGE.lastIndex=0;
+    let n=t.replace(OLD_RANGE,HINT);
+    n=n.replace(/От бюджета −1 млн до \+10% — запас на торг\.?\s*/g,'');
+    n=n.replace(/от бюджета −1 млн до \+10%/g,'от цены покупки до +5%');
+    if(n===t){
+      if(/−1 млн/.test(t)||/\+10\s*%/.test(t))n=HINT+(el.classList.contains('fx20-date')&&typeof TODAY==='function'?' Расчёт на '+TODAY()+'.':'');
+    }
+    if(n!==t)el.innerHTML=n;
+  });
+  root.querySelectorAll('.lbl').forEach(function(el){
+    const t=el.textContent||'';
+    if(/−1 млн/.test(t)||/\+10\s*%/.test(t)){
+      el.textContent='Ищу от / до, ₽';
+    }
+  });
+}
+
+if(typeof buyRange==='function'&&!buyRange.__p60){
+  const br0=buyRange;
+  buyRange=function(b){
+    try{
+      const r=p60range(typeof bAct==='function'?bAct():0,b);
+      if(r&&(r[0]>0||r[1]>0))return r;
+    }catch(e){}
+    try{return p60defRange(b)}catch(e){}
+    return br0.apply(this,arguments);
+  };
+  buyRange.__p60=1;
+}
+if(typeof pRange==='function'&&!pRange.__p60){
+  const pr0=pRange;
+  pRange=function(){
+    try{
+      if(typeof buys==='function'&&buys()){
+        const r=p60range();
+        if(r&&(r[0]>0||r[1]>0))return r;
+      }
+      if(typeof A!=='undefined'&&A&&A.goal==='new'){
+        const r=p60range();
+        if(r&&(r[0]>0||r[1]>0))return r;
+      }
+    }catch(e){}
+    return pr0.apply(this,arguments);
+  };
+  pRange.__p60=1;
+}
+
+if(typeof budgetFormula==='function'&&!budgetFormula.__p60){
+  const bf0=budgetFormula;
+  budgetFormula=function(){
+    let t='';
+    try{t=bf0.apply(this,arguments)||''}catch(e){t=''}
+    // одна вилка снаружи; из формулы убираем «→ ищем …»
+    t=String(t).replace(/\s*→\s*ищем\s+\S.*$/,'');
+    return t;
+  };
+  budgetFormula.__p60=1;
+}
+
+if(typeof planBudget==='function'&&!planBudget.__p60){
+  planBudget=function(){
+    const R=[];
+    try{
+      if(!(typeof buys==='function'&&buys()))return R;
+      const buy=p60buyPrice();
+      const fmtR=function(n){try{return fmt(n)}catch(e){return p60sp(n)+' ₽'}};
+      if(buy>0)R.push(['Цена покупки','~'+fmtR(buy)]);
+      else{
+        let bud=0;try{bud=budget()}catch(e){}
+        if(bud)R.push(['Бюджет покупки','~'+fmtR(bud)]);
+        else R.push(['Цена покупки','ещё не указана']);
+      }
+      const r=p60range();
+      if(r[0]||r[1])R.push(['Ищем в диапазоне',fmtR(r[0])+' – '+fmtR(r[1])]);
+    }catch(e){}
+    return R;
+  };
+  planBudget.__p60=1;
+}
+if(typeof planSections==='function'&&!planSections.__p60){
+  const ps0=planSections;
+  planSections=function(){
+    const S=ps0.apply(this,arguments)||[];
+    try{
+      S.forEach(function(x){
+        if(x&&x.h==='Бюджет'){
+          x.note=HINT;
+          if(x.rows)x.rows=x.rows.filter(function(row){return !/^Как посчитан/.test(row[0]||'')});
+        }
+      });
+    }catch(e){}
+    return S;
+  };
+  planSections.__p60=1;
+}
+
+if(typeof planSecHtml==='function'&&!planSecHtml.__p60){
+  const psh=planSecHtml;
+  planSecHtml=function(x,pdf){
+    let h=psh.apply(this,arguments);
+    try{
+      if(x&&x.h==='Бюджет'){
+        const note='<div class="p60-note">'+p60esc(HINT)+'</div>'+p60overHtml();
+        if(pdf){
+          const bits=[HINT,p60overText()].filter(Boolean).join(' ');
+          if(bits)h+='<p class="note">'+p60esc(bits)+'</p>';
+        }else if(h.indexOf('p60-note')<0){
+          if(h.lastIndexOf('</div>')>=0)h=h.slice(0,h.lastIndexOf('</div>'))+note+'</div>';
+          else h+=note;
+        }
+      }
+    }catch(e){}
+    return h;
+  };
+  planSecHtml.__p60=1;
+}
+
+
+
+if(typeof priceEst==='function'&&!priceEst.__p60){
+  const pe0=priceEst;
+  priceEst=function(){
+    let r=null;
+    try{r=pe0.apply(this,arguments)}catch(e){}
+    if(r&&+r.mkt>0)return r;
+    try{
+      if(typeof p58vMkt==='function'){
+        const e=p58vMkt();
+        if(e&&+e.mkt>0)return {fast:e.mkt*.97,mkt:e.mkt,max:e.mkt*1.05,lo:e.lo,hi:e.hi};
+      }
+      if(typeof vEst==='function'){
+        const n=(typeof vN==='function'?vN():1);
+        let mkt=0,lo=0,hi=0;
+        for(let j=0;j<n;j++){
+          const e=vEst(j)||{};
+          if(+e.mkt>0){mkt+=+e.mkt;lo+=(+e.lo||+e.mkt);hi+=(+e.hi||+e.mkt)}
+        }
+        if(mkt>0)return {fast:mkt*.97,mkt:mkt,max:mkt*1.05,lo:lo,hi:hi};
+      }
+    }catch(e){}
+    return r;
+  };
+  priceEst.__p60=1;
+}
+
+if(typeof p46priceHtml==='function'&&!p46priceHtml.__p60){
+  const ph0=p46priceHtml;
+  p46priceHtml=function(j){
+    let h=ph0.apply(this,arguments);
+    try{
+      if(typeof h==='string'&&h.indexOf('p60-seek')<0)h+=p60seekHtml(j||0);
+    }catch(e){}
+    return h;
+  };
+  p46priceHtml.__p60=1;
+}
+if(typeof p46fixRange==='function'&&!p46fixRange.__p60){
+  const fr0=p46fixRange;
+  p46fixRange=function(){
+    const r=fr0.apply(this,arguments);
+    try{
+      const body=document.getElementById('body');
+      if(body){
+        body.querySelectorAll('.fx20-date[data-p46rng], .fx20-date').forEach(function(date){
+          const t=date.textContent||'';
+          if(/−1 млн|\+10\s*%/.test(t)||!/Обычный торг/.test(t)){
+            const day=(typeof TODAY==='function'?TODAY():'');
+            date.textContent=HINT+(day?' Расчёт на '+day+'.':'');
+          }
+        });
+      }
+      p60injectSeek();
+      p60fixHintText();
+      p60placeOver();
+    }catch(e){}
+    return r;
+  };
+  p46fixRange.__p60=1;
+}
+
+try{
+  if(typeof show==='function'&&!show.__p60){
+    const sh=show;
+    show=function(){
+      const r=sh.apply(this,arguments);
+      try{p60injectSeek();p60fixHintText();p60placeOver()}catch(e){}
+      return r;
+    };
+    show.__p60=1;
+  }
+}catch(e){}
+try{p60injectSeek();p60fixHintText();p60placeOver()}catch(e){}
+})();
+// p61 (2.12): маркер «ваша желаемая цена» на шкале p57 можно двигать.
+// Мышь и касание по маркеру или дорожке (шаг 50 000 ₽), живая подпись,
+// стрелки клавиатуры. Страница не сдвигает маркер: жест только если начат на шкале.
+// Значение — один источник: поле цены, текст «ниже/выше рынка», «Стратегия цены»,
+// Итог и сумма от продажи для подсказки диапазона поиска.
+// Не правит p6_auth_ui / p8 / p11 / p13 / p14.
+(function(){
+if(window.__p61)return;window.__p61=1;
+
+const STEP=50000;
+try{
+  if(!document.getElementById('n29-p61-css')){
+    const st=document.createElement('style');st.id='n29-p61-css';
+    st.textContent=
+      '.ch57-track{touch-action:none;cursor:pointer}'+
+      '.ch57-hit{position:absolute;left:0;right:0;top:-18px;bottom:-18px;z-index:7;touch-action:none;cursor:pointer;background:transparent}'+
+      '.ch57-mark{pointer-events:auto;cursor:grab;z-index:8;touch-action:none;width:16px;margin-left:-8px;background:transparent}'+
+      '.ch57-mark:before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:3px;margin-left:-1.5px;border-radius:2px;background:#1e2f4a}'+
+      '[data-theme=dark] .ch57-mark:before{background:#e6eaf0}'+
+      '.ch57-mark:after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2px solid #c9a46a;background:rgba(201,164,106,.35);box-shadow:0 0 0 3px rgba(30,47,74,.04)}'+
+      '[data-theme=dark] .ch57-mark:after{border-color:#e0c48f;background:rgba(224,196,143,.35)}'+
+      '.chart.ch57.is-drag .ch57-mark,.ch57-mark:active{cursor:grabbing}'+
+      '.ch57-slider{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}'+
+      '.chart.ch57:focus-within .ch57-mark:after{box-shadow:0 0 0 3px rgba(201,164,106,.45)}';
+    document.documentElement.appendChild(st);
+  }
+}catch(e){}
+
+function p61j(){
+  try{if(typeof vCur==='function')return vCur()}catch(e){}
+  return 0;
+}
+function p61n(v){
+  if(typeof num==='function'){try{const n=num(v);if(n>0||n===0)return +n||0}catch(e){}}
+  const n=parseInt(String(v==null?'':v).replace(/\D/g,''),10);
+  return n>0?n:0;
+}
+function p61fmt(n){
+  n=Math.round(+n||0);
+  try{if(typeof fmt==='function')return String(fmt(n)).replace(/\s*₽\s*$/,'')}catch(e){}
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+}
+function p61snap(v){
+  v=Math.round(+v||0);
+  if(v<=0)return 0;
+  return Math.max(0,Math.round(v/STEP)*STEP);
+}
+function p61write(j,val){
+  j=j==null?p61j():j;
+  val=p61snap(val);
+  const s=val?p61fmt(val):'';
+  try{if(typeof OB==='function'){const o=OB(j);if(o)o.myp=s}}catch(e){}
+  try{if(!j&&typeof A==='object'&&A)A.myp=s}catch(e){}
+  try{if(!j&&typeof A==='object'&&A&&!A.price){/* keep price field only if it was the fallback */}}catch(e){}
+  return val;
+}
+
+function p61axisOf(el){
+  if(el&&el._p61ax)return el._p61ax;
+  const lo=+el.dataset.lo||0,hi=+el.dataset.hi||0,mkt=+el.dataset.mkt||0,own=+el.dataset.own||0;
+  if(typeof p57axis==='function')return p57axis(lo,hi,mkt,own);
+  const vals=[lo,hi,mkt,own].filter(function(v){return +v>0});
+  const lo0=vals.length?Math.min.apply(null,vals):0;
+  const hi0=vals.length?Math.max.apply(null,vals):1;
+  const pad=Math.max((hi0-lo0)*0.25,hi0*0.08,5e5);
+  const min=Math.max(0,lo0-pad),max=hi0+pad,den=Math.max(max-min,1);
+  return {min:min,max:max,pct:function(v){return Math.max(0,Math.min(100,(Number(v)-min)/den*100))}};
+}
+function p61valFromX(el,clientX){
+  const track=el.querySelector('.ch57-track')||el;
+  const r=track.getBoundingClientRect();
+  const w=r.width||1;
+  let t=(clientX-r.left)/w;
+  if(t<0)t=0;if(t>1)t=1;
+  const ax=p61axisOf(el);
+  return p61snap(ax.min+t*(ax.max-ax.min));
+}
+
+function p61setInputs(val){
+  const s=val?p61fmt(val):'';
+  document.querySelectorAll('#body input[aria-label^="Ваша цена"], #body .vown input[inputmode="numeric"]').forEach(function(inp){
+    if(inp.value!==s)inp.value=s;
+  });
+  document.querySelectorAll('#body .p57-own .prc').forEach(function(el){
+    try{el.textContent=(typeof fmt==='function'?fmt(val):s+' ₽')}catch(e){el.textContent=s+' ₽'}
+  });
+}
+function p61setCmp(el,own){
+  const lo=+el.dataset.lo||0,hi=+el.dataset.hi||0,mkt=+el.dataset.mkt||0;
+  let parts={short:'',full:''};
+  try{if(typeof p57cmpParts==='function')parts=p57cmpParts(own,lo,hi,mkt)||parts}catch(e){}
+  const host=el.closest('.f')||el.parentNode;
+  if(!host)return;
+  let cmp=host.querySelector('.ch33-cmp');
+  if(parts.full){
+    if(!cmp){
+      cmp=document.createElement('div');
+      cmp.className='ch33-cmp';
+      el.insertAdjacentElement('afterend',cmp);
+    }
+    cmp.setAttribute('data-short',parts.short);
+    cmp.setAttribute('data-full',parts.full);
+    cmp.textContent=parts.full;
+  }else if(cmp){
+    cmp.remove();
+  }
+  host.querySelectorAll('.ch33-diff, .note, .hint, .p38-gap').forEach(function(n){
+    const t=n.textContent||'';
+    if(!/рынк/i.test(t))return;
+    if(n.classList.contains('p38-gap')||n.classList.contains('note')){
+      /* full rewrite on pointerup via show(); live: leave or hide if no longer >10 */
+    }
+  });
+}
+
+function p61layout(el,own){
+  el.dataset.own=String(own||0);
+  const ax=p61axisOf(el);
+  const lo=+el.dataset.lo||0,hi=+el.dataset.hi||0,mkt=+el.dataset.mkt||0;
+  const p=function(v){return ax.pct(v)};
+  const po=own>0?p(own):0;
+  const fill=el.querySelector('.ch57-fill');
+  if(fill)fill.style.width=po.toFixed(2)+'%';
+  let mark=el.querySelector('.ch57-mark');
+  const track=el.querySelector('.ch57-track');
+  if(own>0&&track){
+    if(!mark){
+      mark=document.createElement('i');
+      mark.className='ch57-mark';
+      track.appendChild(mark);
+    }
+    mark.style.left=po.toFixed(2)+'%';
+  }else if(mark&&!(own>0)){
+    mark.remove();mark=null;
+  }
+  let xl=el.querySelector('.ch57-xl');
+  if(own>0&&hi>0&&own>hi){
+    if(!xl&&track){xl=document.createElement('i');xl.className='ch57-xl hi ch33-xl hi';track.appendChild(xl)}
+    if(xl){
+      const x0=p(hi),x1=p(own);
+      xl.className='ch57-xl hi ch33-xl hi';
+      xl.style.left=x0.toFixed(2)+'%';
+      xl.style.width=Math.max(0,x1-x0).toFixed(2)+'%';
+    }
+  }else if(own>0&&lo>0&&own<lo){
+    if(!xl&&track){xl=document.createElement('i');xl.className='ch57-xl lo ch33-xl lo';track.appendChild(xl)}
+    if(xl){
+      const x0=p(own),x1=p(lo);
+      xl.className='ch57-xl lo ch33-xl lo';
+      xl.style.left=x0.toFixed(2)+'%';
+      xl.style.width=Math.max(0,x1-x0).toFixed(2)+'%';
+    }
+  }else if(xl){xl.remove()}
+  let lab=el.querySelector('.ch57-lab.o');
+  const axis=el.querySelector('.ch57-axis')||el;
+  if(own>0){
+    const txt=(typeof p57ownLab==='function'?p57ownLab(own):p61fmt(own));
+    if(!lab){
+      lab=document.createElement('span');
+      lab.className='ch57-lab o';
+      axis.appendChild(lab);
+    }
+    lab.setAttribute('data-k','o');
+    lab.setAttribute('data-p',po.toFixed(2));
+    lab.textContent=txt;
+  }else if(lab){lab.remove()}
+  try{if(typeof p57place==='function')p57place(el)}catch(e){}
+  const slider=el.querySelector('.ch57-slider');
+  if(slider){
+    slider.setAttribute('aria-valuenow',String(own||0));
+    slider.setAttribute('aria-valuetext',own?p61fmt(own)+' ₽':'не указана');
+    const a=p61axisOf(el);
+    slider.setAttribute('aria-valuemin',String(Math.round(a.min)));
+    slider.setAttribute('aria-valuemax',String(Math.round(a.max)));
+  }
+  p61setCmp(el,own);
+  p61setInputs(own);
+}
+
+function p61apply(el,val,end){
+  const j=p61j();
+  val=p61write(j,val);
+  p61layout(el,val);
+  if(end){
+    try{if(typeof saveSt==='function')saveSt()}catch(e){}
+    try{if(typeof show==='function')show(cur,true)}catch(e){}
+  }
+}
+
+let drag=null;
+function p61onDown(ev){
+  if(ev.button!=null&&ev.button!==0)return;
+  const t=ev.target;
+  if(!t||!t.closest)return;
+  const hit=t.closest('.ch57-mark, .ch57-hit, .ch57-track, .ch57-slider');
+  if(!hit)return;
+  const el=hit.closest('.chart.ch57');
+  if(!el)return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  el._p61ax=p61axisOf(el);
+  el.classList.add('is-drag');
+  drag={el:el,id:ev.pointerId};
+  try{hit.setPointerCapture&&hit.setPointerCapture(ev.pointerId)}catch(e){}
+  p61apply(el,p61valFromX(el,ev.clientX),false);
+}
+function p61onMove(ev){
+  if(!drag||(drag.id!=null&&ev.pointerId!==drag.id))return;
+  ev.preventDefault();
+  p61apply(drag.el,p61valFromX(drag.el,ev.clientX),false);
+}
+function p61onUp(ev){
+  if(!drag||(drag.id!=null&&ev.pointerId!==drag.id&&ev.type!=='pointercancel'))return;
+  const el=drag.el;
+  drag=null;
+  el.classList.remove('is-drag');
+  el._p61ax=null;
+  const val=p61n(el.dataset.own);
+  p61apply(el,val,true);
+}
+function p61onKey(ev){
+  const t=ev.target;
+  if(!t||!t.classList||!t.classList.contains('ch57-slider'))return;
+  const el=t.closest('.chart.ch57');
+  if(!el)return;
+  let own=p61n(el.dataset.own);
+  const ax=p61axisOf(el);
+  let next=own,used=true;
+  if(ev.key==='ArrowLeft'||ev.key==='ArrowDown')next=own-STEP;
+  else if(ev.key==='ArrowRight'||ev.key==='ArrowUp')next=own+STEP;
+  else if(ev.key==='PageDown')next=own-STEP*5;
+  else if(ev.key==='PageUp')next=own+STEP*5;
+  else if(ev.key==='Home')next=ax.min;
+  else if(ev.key==='End')next=ax.max;
+  else used=false;
+  if(!used)return;
+  ev.preventDefault();
+  if(next<ax.min)next=ax.min;
+  if(next>ax.max)next=ax.max;
+  p61apply(el,next,true);
+}
+
+function p61enhance(root){
+  const scope=root&&root.querySelectorAll?root:document;
+  scope.querySelectorAll('.chart.ch57').forEach(function(el){
+    const axis=el.querySelector('.ch57-axis')||el;
+    const track=el.querySelector('.ch57-track');
+    if(!track)return;
+    if(!track.querySelector('.ch57-hit')){
+      const hit=document.createElement('i');
+      hit.className='ch57-hit';
+      track.insertBefore(hit,track.firstChild);
+    }
+    let sl=el.querySelector('.ch57-slider');
+    if(!sl){
+      sl=document.createElement('button');
+      sl.type='button';
+      sl.className='ch57-slider';
+      sl.setAttribute('role','slider');
+      sl.setAttribute('aria-label','Ваша желаемая цена');
+      axis.appendChild(sl);
+    }
+    const own=+el.dataset.own||0;
+    const ax=p61axisOf(el);
+    sl.setAttribute('aria-valuemin',String(Math.round(ax.min)));
+    sl.setAttribute('aria-valuemax',String(Math.round(ax.max)));
+    sl.setAttribute('aria-valuenow',String(own||0));
+    sl.setAttribute('aria-valuetext',own?p61fmt(own)+' ₽':'не указана');
+    sl.tabIndex=0;
+    el.setAttribute('data-p61','1');
+  });
+}
+
+try{
+  document.addEventListener('pointerdown',p61onDown,{capture:true,passive:false});
+  document.addEventListener('pointermove',p61onMove,{capture:true,passive:false});
+  document.addEventListener('pointerup',p61onUp,{capture:true,passive:false});
+  document.addEventListener('pointercancel',p61onUp,{capture:true,passive:false});
+  document.addEventListener('keydown',p61onKey,true);
+}catch(e){}
+
+try{
+  if(typeof p57place==='function'&&!p57place.__p61){
+    const pl=p57place;
+    p57place=function(root){
+      const r=pl.apply(this,arguments);
+      try{p61enhance(root)}catch(e){}
+      return r;
+    };
+    p57place.__p61=1;
+    window.p57place=p57place;
+  }
+}catch(e){}
+try{
+  if(typeof show==='function'&&!show.__p61){
+    const sh=show;
+    show=function(){
+      const r=sh.apply(this,arguments);
+      requestAnimationFrame(function(){try{p61enhance(document.getElementById('body')||document)}catch(e){}});
+      return r;
+    };
+    show.__p61=1;
+  }
+}catch(e){}
+try{p61enhance(document.getElementById('body')||document)}catch(e){}
+window.p61apply=p61apply;
+window.p61snap=p61snap;
+window.p61write=p61write;
+window.p61valFromX=p61valFromX;
 })();
 // ===== n29 END
 
