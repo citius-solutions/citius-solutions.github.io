@@ -2406,7 +2406,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 17:27';
+var APPV='02.12.2026 17:54';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -15171,6 +15171,431 @@ try{
 }catch(e){}
 
 try{p66wrapPath();p66afterShow()}catch(e){}
+})();
+// p67 (2.12): телефон 360–430 портрет — то же правило шапки, что на планшете/ПК
+// (7d394a2: отступы шапки; p19/p22 на широком экране: right у #thbtn = padding-left текста).
+// Крайний правый значок отступает столько же, сколько текст слева; ряд значков вверху,
+// не теснит заголовок и слоган, h1 без padding-right (фикс 512410b), планшет 600–900 не трогаем.
+// «Мой путь»: убрать «Объекты на площадках» и «Избранное · N» вместе с их «?».
+// После «Этап готов» и возврата с этапа на Путь — плавно прокрутить к следующему
+// незавершённому этапу под шапкой и коротко подсветить золотым; вход с нижнего меню — сверху.
+// «Выбрать для покупки»: золотая кнопка, подсказка, A.fpick/A.fpicku в проверке, договоре, итоге и заявке.
+(function(){
+if(window.__p67)return;window.__p67=1;
+
+try{
+  if(!document.getElementById('n29-p67-css')){
+    const st=document.createElement('style');st.id='n29-p67-css';
+    st.textContent=
+      '@media (orientation:portrait) and (max-width:599px){'+
+        '#phone:not(:has(#helloov)):not(:has(#hellocover))>#thbtn,'+
+        '#phone:not(:has(#helloov)):not(:has(#hellocover))>.top #thbtn{'+
+          'top:8px;right:max(14px,env(safe-area-inset-right,0px))}'+
+        '#phone:not(:has(#helloov)):not(:has(#hellocover)) #aibtn.ai-btn{'+
+          'top:8px;right:max(54px,calc(14px + env(safe-area-inset-right,0px) + 40px))}'+
+        '#phone:not(:has(#helloov)):not(:has(#hellocover)) #aibtn.ai-btn .ai-cap{display:none}'+
+        '#loginbtn{top:8px}'+
+      '}'+
+      '.st.p67-flash{box-shadow:inset 0 0 0 2px #c9a46a,0 0 0 4px rgba(201,164,106,.28);'+
+        'background:rgba(201,164,106,.16);border-radius:10px;transition:box-shadow .35s ease,background .35s ease}'+
+      '.p58-fav-card.on{border-color:#c9a46a;box-shadow:inset 3px 0 0 #c9a46a}'+
+      '.p58-fav-card .btn.p67-pick.primary,.p58-fav-card.on .p67-pick{'+
+        'background:linear-gradient(90deg,#d4b57e,#f0dcb0 50%,#c9a46a);color:#1e2f4a;border-color:#a8844a;font-weight:700}'+
+      '#p67-toast{position:absolute;left:14px;right:14px;bottom:calc(72px + env(safe-area-inset-bottom,0px));'+
+        'z-index:24;background:#1e2f4a;color:#f7f3ea;border:1.5px solid #c9a46a;border-radius:10px;'+
+        'padding:10px 12px;font-size:13.5px;line-height:1.4;box-shadow:0 8px 22px rgba(0,0,0,.28)}'+
+      '[data-theme=light] #p67-toast{background:#fffdf8;color:#1e2f4a}'+
+      '.p67-pickhint{font-size:12.5px;line-height:1.4;margin:8px 0 4px;color:#1e2f4a}'+
+      'html[data-theme=dark] .p67-pickhint,[data-theme=dark] .p67-pickhint{color:#f0dcb0}'+
+      '.p67-pickobj{margin-bottom:10px}'+
+      '.p67-pickobj a{color:inherit}';
+    document.documentElement.appendChild(st);
+  }
+}catch(e){}
+
+function p67phonePortrait(){
+  const ph=document.getElementById('phone');
+  const w=ph?ph.getBoundingClientRect().width:(window.innerWidth||0);
+  const portrait=(window.matchMedia&&matchMedia('(orientation: portrait)').matches)||((window.innerHeight||0)>=(window.innerWidth||0));
+  return !!(portrait&&w&&w<600);
+}
+function p67visible(el){
+  if(!el)return false;
+  const cs=getComputedStyle(el);
+  if(cs.display==='none'||cs.visibility==='hidden')return false;
+  const r=el.getBoundingClientRect();
+  return r.width>0&&r.height>0;
+}
+function p67placeHeader(){
+  if(!p67phonePortrait())return;
+  const t=document.querySelector('#phone>.top, .top');
+  if(!t)return;
+  const cs=getComputedStyle(t);
+  const padL=Math.round(parseFloat(cs.paddingLeft)||14);
+  const th=document.getElementById('thbtn');
+  const ai=document.getElementById('aibtn');
+  const gap=8;
+  if(p67visible(th)){
+    th.style.setProperty('right',padL+'px','important');
+    th.style.setProperty('top','8px','important');
+  }
+  if(p67visible(ai)){
+    const tw=th&&p67visible(th)?(th.getBoundingClientRect().width||32):0;
+    const aiRight=padL+(tw?tw+gap:0);
+    ai.style.setProperty('right',Math.round(aiRight)+'px','important');
+    ai.style.setProperty('top','8px','important');
+  }
+  try{if(_auPlace){p67placing=1;_auPlace();p67placing=0}}catch(e){p67placing=0}
+  const login=document.getElementById('loginbtn');
+  const ic=(ai&&ai.querySelector('.ai-ic'))||ai||th;
+  if(login&&p67visible(login)&&ic){
+    const ir=ic.getBoundingClientRect();
+    const op=(login.offsetParent||t).getBoundingClientRect();
+    const ob=login.offsetParent?parseFloat(getComputedStyle(login.offsetParent).borderTopWidth)||0:0;
+    const z=(login.getBoundingClientRect().height/(login.offsetHeight||1))||1;
+    const bh=login.offsetHeight||28;
+    login.style.top=Math.round((ir.top-op.top)/z-ob+(ir.height/z-bh)/2)+'px';
+  }
+  let left=Infinity;
+  ['loginbtn','aibtn','thbtn'].forEach(function(id){
+    const el=document.getElementById(id);
+    if(!p67visible(el))return;
+    const r=el.getBoundingClientRect();
+    if(r.left<left)left=r.left;
+  });
+  if(!isFinite(left))return;
+  const tr=t.getBoundingClientRect();
+  const need=Math.ceil(tr.right-left+padL);
+  t.style.setProperty('padding-right',Math.max(padL,need)+'px','important');
+}
+
+let p67placing=0;
+const _auPlace=typeof auBtnPlace==='function'?auBtnPlace:null;
+if(_auPlace){
+  auBtnPlace=function(){
+    const r=_auPlace.apply(this,arguments);
+    try{if(!p67placing&&p67phonePortrait())p67placeHeader()}catch(e){}
+    return r;
+  };
+}
+
+function p67stripPathHtml(h){
+  h=String(h);
+  h=h.replace(/<div class="row" style="margin-bottom:7px">\s*<button[^>]*go\('live'\)[\s\S]*?go\('fav'\)[\s\S]*?<\/div>/g,'');
+  h=h.replace(/<button[^>]*>\s*Объекты на площадках\s*<\/button>/g,'');
+  h=h.replace(/<button[^>]*>\s*Избранное\s*·[^<]*<\/button>/g,'');
+  return h;
+}
+if(typeof SCR==='object'&&SCR.path&&typeof SCR.path.b==='function'&&!SCR.path.b.__p67){
+  const b0=SCR.path.b;
+  SCR.path.b=function(){
+    let h=b0.apply(this,arguments);
+    try{h=p67stripPathHtml(h)}catch(e){}
+    return h;
+  };
+  SCR.path.b.__p67=1;
+}
+function p67cleanPathDom(){
+  try{if(typeof cur!=='string'||cur!=='path')return}catch(e){return}
+  const body=document.getElementById('body');
+  if(!body)return;
+  const doomed=[];
+  body.querySelectorAll('button, .btn, a').forEach(function(el){
+    const t=(el.textContent||'').replace(/\s+/g,' ').trim();
+    if(!/^(Объекты на площадках|Избранное · \d+)$/.test(t))return;
+    let box=el.closest('.c21-qblock, .c21-qhead, .row')||el;
+    if(box.classList&&box.classList.contains('c21-qhead')){
+      const block=box.closest('.c21-qblock');
+      if(block)box=block;
+    }
+    doomed.push(box);
+  });
+  doomed.forEach(function(el){try{if(el&&el.parentNode)el.parentNode.removeChild(el)}catch(e){}});
+}
+
+let p67fromTab=0;
+function p67markTab(){p67fromTab=1}
+try{
+  const tb=document.getElementById('tb-path');
+  if(tb&&!tb.__p67tab){tb.addEventListener('click',p67markTab,true);tb.__p67tab=1}
+}catch(e){}
+try{
+  const nb=document.getElementById('next');
+  if(nb&&!nb.__p67next){
+    nb.addEventListener('click',function(){
+      try{
+        const lab=(nb.textContent||'').replace(/\s+/g,' ').trim();
+        const st=typeof cur==='string'&&SCR[cur]&&SCR[cur].st>=0;
+        if(st&&(lab==='Этап готов'||lab==='Мой путь'))A.p67scrollPath=1;
+      }catch(e){}
+    },true);
+    nb.__p67next=1;
+  }
+}catch(e){}
+
+function p67nextStageEl(){
+  const body=document.getElementById('body');
+  if(!body)return null;
+  const list=[].slice.call(body.querySelectorAll('.st'));
+  if(!list.length)return null;
+  const curEl=list.find(function(s){return s.querySelector('.dot.cur')&&!s.querySelector('.dot.done')});
+  if(curEl)return curEl;
+  const open=list.find(function(s){return s.querySelector('.dot')&&!s.querySelector('.dot.done')});
+  return open||list.find(function(s){return s.querySelector('.dot.cur')})||null;
+}
+function p67scrollRoot(){
+  const body=document.getElementById('body');
+  if(!body)return null;
+  const ok=function(el){
+    if(!el)return false;
+    const cs=getComputedStyle(el);
+    return /(auto|scroll)/.test(cs.overflowY||cs.overflow)&&el.scrollHeight>el.clientHeight+4;
+  };
+  if(ok(body))return body;
+  const ph=document.getElementById('phone');
+  if(ok(ph))return ph;
+  return body;
+}
+function p67alignStage(el,root,smooth){
+  if(!el||!root)return;
+  const rr=root.getBoundingClientRect();
+  const er=el.getBoundingClientRect();
+  const y=root.scrollTop+(er.top-rr.top)-8;
+  try{root.scrollTo({top:Math.max(0,y),behavior:smooth?'smooth':'auto'})}catch(e){root.scrollTop=Math.max(0,y)}
+}
+function p67padAndAlign(el,root,smooth){
+  if(!el||!root)return;
+  let spacer=document.getElementById('p67-pathpad');
+  if(!spacer){
+    spacer=document.createElement('div');
+    spacer.id='p67-pathpad';
+    spacer.setAttribute('aria-hidden','true');
+    root.appendChild(spacer);
+  }
+  const curPad=parseFloat(spacer.style.height)||0;
+  const want=root.scrollTop+(el.getBoundingClientRect().top-root.getBoundingClientRect().top)-8;
+  const maxWithout=root.scrollHeight-curPad-root.clientHeight;
+  const needPad=Math.max(0,want-Math.max(0,maxWithout));
+  spacer.style.height=needPad+'px';
+  p67alignStage(el,root,smooth);
+}
+function p67scrollNextStage(){
+  const root=p67scrollRoot();
+  const el=p67nextStageEl();
+  if(!root||!el)return;
+  el.classList.add('p67-flash');
+  p67padAndAlign(el,root,false);
+  setTimeout(function(){try{p67padAndAlign(el,root,true)}catch(e){}},280);
+  setTimeout(function(){try{el.classList.remove('p67-flash')}catch(e){}},1400);
+}
+
+
+function p67esc(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+}
+function p67resolvePick(){
+  if(typeof A!=='object'||!A)return;
+  const F=Array.isArray(A.flist)?A.flist:[];
+  if(A.fpicku){
+    const i=F.findIndex(function(o){return o&&o.u===A.fpicku});
+    if(i>=0){A.fpick=i;return}
+    A.fpicku='';
+  }
+  if(A.fpick==null||A.fpick===''){A.fpick=null;return}
+  const i=+A.fpick;
+  if(i>=0&&F[i]){if(F[i].u)A.fpicku=F[i].u;return}
+  A.fpick=null;
+}
+function p67picked(){
+  try{
+    if(typeof A!=='object'||!A)return null;
+    p67resolvePick();
+    if(A.fpick==null||A.fpick==='')return null;
+    const F=Array.isArray(A.flist)?A.flist:[];
+    const i=+A.fpick;
+    if(i>=0&&F[i])return {i:i,o:F[i]};
+  }catch(e){}
+  return null;
+}
+function p67pickTitle(o){
+  try{if(typeof p58favTitle==='function')return p58favTitle(o)}catch(e){}
+  const u=String((o&&o.u)||'');
+  if(/cian\.ru/i.test(u))return 'Циан · квартира';
+  if(/avito\.ru/i.test(u))return 'Авито';
+  if(/domclick\.ru/i.test(u))return 'Домклик';
+  return String((o&&o.n)||'').trim()||'Объект покупки';
+}
+function p67pickCard(){
+  const p=p67picked();
+  if(!p||!p.o)return '';
+  const t=p67pickTitle(p.o);
+  const u=p.o.u||'';
+  const name=u.replace(/^https?:\/\/(www\.)?/i,'');
+  const link=u&&/^https?:\/\//i.test(u)?'<br><a href="'+p67esc(u)+'" target="_blank" rel="noopener">'+p67esc(name||u)+'</a>':'';
+  return '<div class="f p67-pickobj"><div class="lbl">Объект покупки</div><div class="card">'+p67esc(t)+link+'</div></div>';
+}
+function p67toast(msg){
+  document.querySelectorAll('.p67-pickhint,#p67-toast').forEach(function(n){n.remove()});
+  const hint=document.createElement('div');
+  hint.className='p67-pickhint';
+  hint.setAttribute('role','status');
+  hint.textContent=msg;
+  const card=document.querySelector('.p58-fav-card.on');
+  const fav=document.querySelector('.p58-fav');
+  if(card&&card.parentNode)card.insertAdjacentElement('afterend',hint);
+  else if(fav)fav.appendChild(hint);
+  else return;
+  setTimeout(function(){try{if(hint.parentNode)hint.parentNode.removeChild(hint)}catch(e){}},2200);
+}
+function p67paintPick(){
+  p67resolvePick();
+  const p=p67picked();
+  const idx=p?p.i:-1;
+  document.querySelectorAll('.p58-fav-card').forEach(function(card){
+    const btn=card.querySelector('.p58-fav-act button, .p58-fav-act .btn, button');
+    let n=-1;
+    const m=((btn&&btn.getAttribute('onclick'))||'').match(/p58pickFav\((\d+)\)/);
+    if(m)n=+m[1];
+    const on=n===idx;
+    card.classList.toggle('on',on);
+    if(btn){
+      btn.classList.add('p67-pick');
+      btn.classList.toggle('primary',on);
+      btn.classList.toggle('ghost',!on);
+      btn.textContent=on?'Выбран для покупки ✓':'Выбрать для покупки';
+    }
+  });
+}
+function p67injectPick(){
+  const card=p67pickCard();
+  if(!card)return;
+  try{if(typeof cur!=='string')return}catch(e){return}
+  const body=document.getElementById('body');
+  if(!body)return;
+  if(body.querySelector('.p67-pickobj'))return;
+  const st=(SCR[cur]&&SCR[cur].st);
+  const onPlan=cur==='plan'||!!body.querySelector('.planbtn, .ord-sum, .planpaper');
+  const onAgent=cur==='agent'||cur==='cb';
+  if(!(st===8||st===9||onPlan||onAgent||cur==='s8'||cur==='s9'||cur==='sign'))return;
+  body.insertAdjacentHTML('afterbegin',card);
+}
+
+window.p58pickFav=function(i){
+  if(typeof A!=='object'||!A)return;
+  i=+i;
+  if(A.fpick===i){A.fpick=null;A.fpicku='';}
+  else{
+    A.fpick=i;
+    const F=Array.isArray(A.flist)?A.flist:[];
+    A.fpicku=(F[i]&&F[i].u)||'';
+  }
+  const needToast=A.fpick!=null&&A.fpick!=='';
+  try{if(typeof saveSt==='function')saveSt()}catch(e){}
+  try{if(typeof show==='function'&&typeof cur==='string')show(cur,true)}catch(e){}
+  try{
+    p67paintPick();
+    if(needToast)p67toast('Объект выбран — дальше проверим его и продавца');
+  }catch(e){}
+};
+
+
+if(typeof planHtml==='function'&&!planHtml.__p67){
+  const _ph=planHtml;
+  planHtml=function(){
+    let h=_ph.apply(this,arguments);
+    try{
+      const p=p67picked();
+      if(p&&p.o){
+        const t=p67pickTitle(p.o);
+        const u=p.o.u||'';
+        const name=u.replace(/^https?:\/\/(www\.)?/i,'');
+        const block='<div class="f p67-pickobj"><div class="lbl">Что покупаете</div><div class="card">'+p67esc(t)+(u?'<br><span class="hint">'+p67esc(name||u)+'</span>':'')+'</div></div>';
+        const k=h.indexOf('<div class="f"><div class="lbl">Цена</div>');
+        h=k>=0?h.slice(0,k)+block+h.slice(k):block+h;
+      }
+    }catch(e){}
+    return h;
+  };
+  planHtml.__p67=1;
+  try{window.planHtml=planHtml}catch(e){}
+}
+if(typeof planText==='function'&&!planText.__p67){
+  const _pt=planText;
+  planText=function(){
+    let s=_pt.apply(this,arguments);
+    try{
+      const p=p67picked();
+      if(p&&p.o)s+='\nЧто покупаете: '+p67pickTitle(p.o)+(p.o.u?(' · '+p.o.u):'');
+    }catch(e){}
+    return s;
+  };
+  planText.__p67=1;
+}
+if(typeof planDoc==='function'&&!planDoc.__p67){
+  const _pd=planDoc;
+  planDoc=function(){
+    let h=_pd.apply(this,arguments);
+    try{
+      const p=p67picked();
+      if(p&&p.o){
+        const t=p67pickTitle(p.o);
+        const u=p.o.u||'';
+        const block='<h2>Что покупаете</h2><p style="margin:3px 0">'+p67esc(t)+(u?'<br><span class="note">'+p67esc(u)+'</span>':'')+'</p>';
+        const k=h.indexOf('<h2>Цена</h2>');
+        h=k>=0?h.slice(0,k)+block+h.slice(k):h.replace('<'+'/body>',block+'<'+'/body>');
+      }
+    }catch(e){}
+    return h;
+  };
+  planDoc.__p67=1;
+}
+if(typeof leadText==='function'&&!leadText.__p67){
+  const _lt=leadText;
+  leadText=function(L){
+    try{
+      const p=p67picked();
+      if(p&&p.o){
+        L=Object.assign({},L||{});
+        const line='Объект покупки: '+p67pickTitle(p.o)+(p.o.u?(' · '+p.o.u):'');
+        L.ctx=(L.ctx?String(L.ctx)+' · ':'')+line;
+      }
+    }catch(e){}
+    return _lt.call(this,L);
+  };
+  leadText.__p67=1;
+}
+['s8','s9','sign','agent'].forEach(function(id){
+  try{
+    if(!(SCR[id]&&typeof SCR[id].b==='function')||SCR[id].b.__p67)return;
+    const b0=SCR[id].b;
+    SCR[id].b=function(){
+      const add=p67pickCard();
+      return add+b0.apply(this,arguments);
+    };
+    SCR[id].b.__p67=1;
+  }catch(e){}
+});
+
+if(typeof show==='function'&&!show.__p67){
+  const _show=show;
+  show=function(id,keep){
+    let prev=null,fromStage=false;
+    try{prev=typeof cur==='string'?cur:null;fromStage=!!(prev&&SCR[prev]&&SCR[prev].st>=0)}catch(e){}
+    const want=!!(id==='path'&&!p67fromTab&&(fromStage||(typeof A!=='undefined'&&A&&(A.p67scrollPath||A.pathAdvance))));
+    const r=_show.apply(this,arguments);
+    const tab=p67fromTab;p67fromTab=0;
+    try{if(typeof A!=='undefined'&&A)A.p67scrollPath=0}catch(e){}
+    try{p67placeHeader();p67cleanPathDom();p67resolvePick();p67paintPick();p67injectPick()}catch(e){}
+    if(id==='path'&&want&&!tab){
+      setTimeout(function(){try{p67scrollNextStage()}catch(e){}},100);
+    }
+    return r;
+  };
+  show.__p67=1;
+}
+
+try{window.addEventListener('resize',function(){try{p67placeHeader()}catch(e){}})}catch(e){}
+try{p67placeHeader();p67cleanPathDom();p67resolvePick();p67paintPick()}catch(e){}
 })();
 // ===== n29 END
 
