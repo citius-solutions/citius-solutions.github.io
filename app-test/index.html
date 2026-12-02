@@ -2406,7 +2406,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 17:25';
+var APPV='02.12.2026 17:27';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -14751,7 +14751,8 @@ window.p65clean=p65clean;
 // p66 (2.12): на старте «Продать и купить другое» цена покупки и «Ищу от / до» необязательны;
 // после оценки пустую цену подставляем по vEst.mkt (свою правку не перезаписываем);
 // ссылки «Добавить ещё объект» — как до 8b9e6b4 (после своей секции; e373ef8 оставил их под подсказкой диапазона);
-// шапка 360–430px портрет: значки не наезжают на заголовок, без вертикальных букв и без правки планшета.
+// шапка 360–430px портрет: значки не наезжают на заголовок, без вертикальных букв и без правки планшета;
+// счётчик «Избранное · N» на «Мой путь» — из A.flist (как на экране избранного), не A.fav/A.flinks.
 (function(){
 if(window.__p66)return;window.__p66=1;
 
@@ -15111,11 +15112,39 @@ if(typeof aiPadHeader==='function'){
   };
 }
 
+function p66favN(){
+  try{if(typeof A!=='undefined'&&A&&Array.isArray(A.flist))return A.flist.length}catch(e){}
+  return 0;
+}
+function p66favLabel(){return 'Избранное · '+p66favN()}
+function p66patchFavHtml(h){
+  return String(h).replace(/Избранное · \d+/g,p66favLabel());
+}
+function p66wrapPath(){
+  if(!(typeof SCR==='object'&&SCR.path&&typeof SCR.path.b==='function'))return;
+  if(SCR.path.b.__p66fav)return;
+  const b0=SCR.path.b;
+  SCR.path.b=function(){
+    let h=b0.apply(this,arguments);
+    try{h=p66patchFavHtml(h)}catch(e){}
+    return h;
+  };
+  SCR.path.b.__p66fav=1;
+}
+function p66syncFavBtns(){
+  const lab=p66favLabel();
+  document.querySelectorAll('button, .btn, a').forEach(function(el){
+    const t=(el.textContent||'').replace(/\s+/g,' ').trim();
+    if(/^Избранное · \d+$/.test(t)&&t!==lab)el.textContent=lab;
+  });
+}
+
 function p66afterShow(){
   p66fixCopy();
   p66placeAdds();
   p66placeSuggest();
   p66padHeader();
+  try{p66wrapPath();p66syncFavBtns()}catch(e){}
 }
 
 if(typeof show==='function'){
@@ -15141,7 +15170,7 @@ try{
   }
 }catch(e){}
 
-try{p66afterShow()}catch(e){}
+try{p66wrapPath();p66afterShow()}catch(e){}
 })();
 // ===== n29 END
 
