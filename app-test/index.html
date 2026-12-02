@@ -2406,7 +2406,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 20:40';
+var APPV='02.12.2026 20:43';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -15731,7 +15731,7 @@ function p68topRate(totalBase, year){
   return totalBase>2400000?15:13;
 }
 function p68helpHtml(){
-  return 'С 2027 года доход от продажи складывается с другими доходами за год и облагается по шкале 13–22 % в зависимости от суммы доходов за год. Для денег, полученных в 2026 году, ставки 13 % и 15 %, отдельно от других доходов. Закон подписан 30.11.2026. <a href="https://kremlin.ru/acts/news/81396" target="_blank" rel="noopener">kremlin.ru/acts/news/81396</a>';
+  return 'С 2027 года доход от продажи складывается с другими доходами за год и облагается по шкале 13–22 % от суммы всех доходов за год. Для денег, полученных в 2026 году, ставки 13 % и 15 %, отдельно от других доходов. Закон подписан 30.11.2026. <a href="https://kremlin.ru/acts/news/81396" target="_blank" rel="noopener">kremlin.ru/acts/news/81396</a>';
 }
 window.p68toggleTaxQ=function(btn){
   try{
@@ -15765,13 +15765,13 @@ function p68moneyFields(){
 }
 function p68stavkaHint(){
   const y=p68taxYear();
-  if(y>=2027)return 'Налог с продажи — 13–22 % в зависимости от суммы доходов за год. Для денег, полученных в 2026 году, ставки 13 % и 15 %, отдельно от других доходов.';
-  return 'Для денег, полученных в 2026 году, ставки 13 % и 15 %, отдельно от других доходов. С 2027 года налог с продажи — 13–22 % в зависимости от суммы доходов за год.';
+  if(y>=2027)return 'Налог с продажи — 13–22 % от суммы всех доходов за год. Для денег, полученных в 2026 году, ставки 13 % и 15 %, отдельно от других доходов.';
+  return 'Для денег, полученных в 2026 году, ставки 13 % и 15 %, отдельно от других доходов. С 2027 года налог с продажи — 13–22 % от суммы всех доходов за год.';
 }
 function p68s10bRate(){
   const y=p68taxYear();
-  if(y>=2027)return 'Раньше срока — налог 13–22 % в зависимости от суммы доходов за год. Для денег, полученных в 2026 году, ставки 13 % и 15 %.';
-  return 'Раньше срока — для денег, полученных в 2026 году, ставки 13 % и 15 %, отдельно от других доходов. С 2027 года — 13–22 % в зависимости от суммы доходов за год.';
+  if(y>=2027)return 'Раньше срока — налог 13–22 % от суммы всех доходов за год. Для денег, полученных в 2026 году, ставки 13 % и 15 %.';
+  return 'Раньше срока — для денег, полученных в 2026 году, ставки 13 % и 15 %, отдельно от других доходов. С 2027 года — 13–22 % от суммы всех доходов за год.';
 }
 function p68placeEstimate(){
   try{
@@ -15857,7 +15857,7 @@ if(typeof ndflSplit==='function'&&!ndflSplit.__p68){
         return s+'</span>';
       }
       const old=_sp.apply(this,arguments);
-      return (old||'')+'<br><span class="mut" style="font-size:11.5px">Ставка доходит до '+top+' %. Для денег, полученных в 2026 году, ставки 13 % и 15 %. С 2027 года — 13–22 % в зависимости от суммы доходов за год.</span>';
+      return (old||'')+'<br><span class="mut" style="font-size:11.5px">Ставка доходит до '+top+' %. Для денег, полученных в 2026 году, ставки 13 % и 15 %. С 2027 года — 13–22 % от суммы всех доходов за год.</span>';
     }catch(e){return _sp.apply(this,arguments)}
   };
   ndflSplit.__p68=1;
@@ -15965,7 +15965,7 @@ if(typeof planCosts==='function'&&!planCosts.__p68){
         if(c&&c.t!=null){
           const y=p68taxYear();
           const top=p68topRate(y>=2027?(c.best===2?c.b2:c.b1)+p68other():(c.best===2?c.b2:c.b1),y);
-          row[1]='по расчёту: '+(typeof fmt==='function'?fmt(c.t):c.t)+(y>=2027?' · 13–22 % в зависимости от суммы доходов за год, ставка доходит до '+top+' %':' · для денег, полученных в 2026 году, ставки 13 % и 15 %, до '+top+' %');
+          row[1]='по расчёту: '+(typeof fmt==='function'?fmt(c.t):c.t)+(y>=2027?' · 13–22 % от суммы всех доходов за год, ставка доходит до '+top+' %':' · для денег, полученных в 2026 году, ставки 13 % и 15 %, до '+top+' %');
         }
       });
     }catch(e){}
@@ -16076,12 +16076,58 @@ function p69cleanTaxCards(){
     }
   });
 }
+function p69isSaleTax(){
+  try{if(typeof p68isSaleTaxScreen==='function')return p68isSaleTaxScreen()}catch(e){}
+  try{
+    if(typeof cur!=='string'||(cur!=='s10b'&&cur!=='s10c'))return false;
+    return typeof sells!=='function'||sells();
+  }catch(e){return false}
+}
+function p69termFree(){
+  try{return !!(typeof taxStatus==='function'&&taxStatus().free)}catch(e){return false}
+}
+function p69noteHtml(){
+  const more=p69termFree()?'':' Если срок не истёк, лучше обратиться к специалистам Ситиуса, которые помогут законно оптимизировать налог. Нередко экономия может достигать 100 % от суммы налога.';
+  return '<div class="p69-taximp"><b>Важно:</b> налога не будет по истечении минимального срока владения — 5 или 3 года.'+more+'</div>';
+}
+function p69placeNote(){
+  const root=document.getElementById('body');
+  if(!root||!p69isSaleTax())return;
+  root.querySelectorAll('.p69-taximp').forEach(function(n){if(n.parentNode)n.parentNode.removeChild(n)});
+  const box=document.createElement('div');
+  box.innerHTML=p69noteHtml();
+  const el=box.firstChild;
+  const btns=[].slice.call(root.querySelectorAll('button')).filter(function(b){
+    return (b.textContent||'').replace(/\s+/g,' ').trim()==='Ситиус проверит, можно ли снизить налог';
+  });
+  if(btns.length){
+    const inMemo=btns.filter(function(b){const c=b.closest('.card');return c&&/Памятка/.test(c.innerText||'')})[0];
+    const btn=inMemo||btns[btns.length-1];
+    const row=btn.closest('.row');
+    const host=(row&&row.querySelectorAll('button').length>1)?row:btn;
+    host.parentNode.insertBefore(el,host);
+  }else{
+    const notax=[].slice.call(root.querySelectorAll('.card')).filter(function(c){
+      return /Налога с этой продажи нет/.test(c.innerText||'');
+    })[0];
+    if(notax)notax.insertAdjacentElement('afterend',el);
+    else{
+      const cap=root.querySelector('.p68-taxobj');
+      if(cap)cap.insertAdjacentElement('afterend',el);
+      else root.insertAdjacentElement('afterbegin',el);
+    }
+  }
+}
+function p69afterShow(){
+  p69cleanTaxCards();
+  p69placeNote();
+}
 function p69hookShow(){
   if(typeof show!=='function'||show.__p69)return;
   const _show=show;
   show=function(){
     const r=_show.apply(this,arguments);
-    try{p69cleanTaxCards()}catch(e){}
+    try{p69afterShow()}catch(e){}
     return r;
   };
   show.__p69=1;
@@ -16095,9 +16141,10 @@ try{
   document.head.insertAdjacentHTML('beforeend','<style>'
     +'#body .card.tcres details.c21-panel:not([open]),'
     +'#body .card details.c21-panel:not([open]){display:none}'
+    +'.p69-taximp{margin:8px 0;padding:8px 10px;border-radius:10px;border:1px solid #c9a46a;background:rgba(201,164,106,.12);font-size:13px;line-height:1.45}'
     +'</style>');
 }catch(e){}
-try{p69cleanTaxCards()}catch(e){}
+try{p69afterShow()}catch(e){}
 })();
 // ===== n29 END
 
