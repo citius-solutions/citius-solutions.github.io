@@ -1297,8 +1297,12 @@ function sRegs(){return [...new Set(sObjs().map((o,j)=>sReg(j)))]}
  const ch=`<div class="f"><div class="lbl">Где объект</div><div class="chips">${R.map(r=>`<span class="${A.reg9===r?'on':''}" onclick="A.reg9='${r}';show(cur,true)">${lab(r)}</span>`).join('')}</div></div>`;
  if(base.includes(A.reg9))return o().replace(/<div class="f"><div class="lbl">Ваш город<\/div>[\s\S]*?<\/div><\/div>/,ch);
  return ch+`<div class="card"><b>${A.reg9}</b><br>Справку о зарегистрированных обычно выдают управляющая компания или ТСЖ, а также МФЦ; для частного дома — администрация поселения или МФЦ. Где именно и в какой форме — уточните заранее по телефону ⚠.</div>`}}
-{const o=SCR.s2c.b;SCR.s2c.b=()=>{const h=o();const R=sRegs();if(R.length<2)return h;const i=h.lastIndexOf('<div class="f"><div class="lbl">Куда идти</div>');if(i<0)return h;
- const j=h.indexOf('<div class="hint">Онлайн-заказ',i);return h.slice(0,i)+R.map(r=>`<div class="lbl" style="margin-top:4px">${r}</div>`+orgList(docCity(r).orgs)).join('')+(j>0?h.slice(j):'')}}
+{const o=SCR.s2c.b;SCR.s2c.b=()=>{const h=o();const R=sRegs();if(R.length<2)return h;
+ let i=h.lastIndexOf('<div class="f p39-org"><div class="lbl">Куда идти</div>');
+ if(i<0)i=h.lastIndexOf('<div class="f"><div class="lbl">Куда идти</div>');
+ if(i<0)return h;
+ let j=h.indexOf('<div class="hint">Заказать онлайн',i);if(j<0)j=h.indexOf('<div class="hint">Онлайн-заказ',i);
+ return h.slice(0,i)+R.map(r=>`<div class="lbl" style="margin-top:4px">${r}</div>`+orgList(docCity(r).orgs)).join('')+(j>0?h.slice(j):'')}}
 function oName(o,j){return vLab(j)}
 
 // ---------- документы и проверки — по типу каждого объекта
@@ -2402,7 +2406,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 13:24';
+var APPV='02.12.2026 13:40';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -14479,6 +14483,229 @@ try{
   }
 }catch(e){}
 try{p63fixAreaCopy();p63placePlat()}catch(e){}
+})();
+// p64 (2.12): «Куда идти» — ссылки на официальные онлайн-сервисы у каждой организации;
+// честный хинт про заказ по ссылкам выше; без служебного «⚠ оценка» в этом блоке.
+// Не правит p6_auth_ui / p8 / p11 / p13 / p14.
+(function(){
+if(window.__p64)return;window.__p64=1;
+
+const P64_ONLINE='Заказать онлайн можно по ссылкам выше — это официальные сервисы.';
+const P64_UK='контакт — в квитанции ЖКУ';
+
+const P64_U={
+  gosuslugi:'https://www.gosuslugi.ru/',
+  gusp:'https://gu.spb.ru/',
+  guion:'https://guion.spb.ru/online',
+  mos:'https://www.mos.ru/',
+  mosbti:'https://www.mosgorbti.ru/',
+  mfc47:'https://mfc47.ru/',
+  lenobl:'https://www.lenoblbti.ru/',
+  rosreestr:'https://rosreestr.gov.ru/'
+};
+
+function p64esc(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+}
+function p64strip(s){
+  return String(s||'').replace(/\s*⚠\s*/g,' ').replace(/\s+/g,' ').trim();
+}
+function p64a(href, label){
+  return '<a href="'+p64esc(href)+'" target="_blank" rel="noopener">'+p64esc(label)+'</a>';
+}
+
+let p64lastReg='';
+function p64reg(){
+  return p64lastReg||(typeof sReg==='function'?sReg(0):'')||(typeof A!=='undefined'&&A&&A.reg)||'';
+}
+function p64kind(name){
+  const n=p64strip(name).toLowerCase();
+  if(/гуион/.test(n))return 'guion';
+  if(/мосгорбти/.test(n))return 'mosbti';
+  if(/леноблинвентаризац/.test(n))return 'lenobl';
+  if(/мои документы/.test(n))return 'mfc_msk';
+  if(/мфц ленинград/.test(n))return 'mfc_lo';
+  if(n==='мфц')return 'mfc';
+  if(/мвд/.test(n))return 'mvd';
+  if(/ук или тсж|ук или администрац/.test(n))return 'uk';
+  if(/бти региона/.test(n))return 'bti_reg';
+  return 'other';
+}
+function p64extras(name){
+  const k=p64kind(name);
+  const R=p64reg();
+  const links=[];
+  let note='';
+  if(k==='guion'){
+    links.push([P64_U.guion,'Онлайн-заказ на сайте ГУИОН']);
+  }else if(k==='mosbti'){
+    links.push([P64_U.mosbti,'Сайт МосгорБТИ']);
+  }else if(k==='lenobl'){
+    links.push([P64_U.lenobl,'Сайт Леноблинвентаризации']);
+  }else if(k==='mfc_msk'){
+    links.push([P64_U.mos,'mos.ru']);
+  }else if(k==='mfc_lo'){
+    links.push([P64_U.mfc47,'МФЦ Ленинградской области']);
+    links.push([P64_U.gosuslugi,'Госуслуги']);
+  }else if(k==='mfc'){
+    if(R==='Москва')links.push([P64_U.mos,'mos.ru']);
+    else if(R==='Ленинградская область'){
+      links.push([P64_U.mfc47,'МФЦ Ленинградской области']);
+      links.push([P64_U.gosuslugi,'Госуслуги']);
+    }else if(!R||R==='Санкт-Петербург'){
+      links.push([P64_U.gusp,'Госуслуги Санкт-Петербурга']);
+    }else{
+      links.push([P64_U.gosuslugi,'Госуслуги']);
+      links.push([P64_U.rosreestr,'Росреестр']);
+    }
+  }else if(k==='mvd'){
+    links.push([P64_U.gosuslugi,'Госуслуги']);
+  }else if(k==='uk'){
+    note=P64_UK;
+  }else if(k==='bti_reg'){
+    links.push([P64_U.gosuslugi,'Госуслуги']);
+    links.push([P64_U.rosreestr,'Росреестр']);
+  }
+  if(!links.length&&!note)return '';
+  let h='<div class="p64-olinks">';
+  if(links.length)h+=links.map(function(x){return p64a(x[0],x[1])}).join('<br>');
+  if(note)h+=(links.length?'<br>':'')+'<span class="p64-onote">'+p64esc(note)+'</span>';
+  return h+'</div>';
+}
+
+try{
+  if(!document.getElementById('n29-p64-css')){
+    const st=document.createElement('style');st.id='n29-p64-css';
+    st.textContent=
+      '.p39-org .p64-olinks,.p64-olinks{margin-top:4px;font-size:12px;line-height:1.4}'+
+      '.p64-olinks a{color:#a8844a;text-decoration:none;border-bottom:1px solid rgba(168,132,74,.4)}'+
+      '.p64-olinks a:hover{border-bottom-color:#a8844a}'+
+      '.p64-onote{display:inline-block;margin-top:2px;opacity:.88}'+
+      '.p64-note{font-size:12.5px;line-height:1.4;margin-top:8px;opacity:.88}';
+    document.documentElement.appendChild(st);
+  }
+}catch(e){}
+
+function p64fixHtml(h){
+  h=String(h||'');
+  h=h.replace(/Обычно 10–20 минут на организацию\s*⚠\s*оценка;\s*здесь их/g,'Обычно 10–20 минут на организацию; здесь их');
+  h=h.replace(/<div class="hint">(Адрес, часы и как добраться — найдите сами\. Обычно 10–20 минут на организацию; здесь их \d+\.)<\/div>/g,'<div class="p64-note">$1</div>');
+  h=h.replace(/<div class="hint">Онлайн-заказ — по ссылкам на официальные сервисы\.<\/div>/g,'<div class="p64-note">'+P64_ONLINE+'</div>');
+  h=h.replace(/<div class="hint">Заказать онлайн можно по ссылкам выше — это официальные сервисы\.<\/div>/g,'<div class="p64-note">'+P64_ONLINE+'</div>');
+  return h;
+}
+function p64normNote(t){
+  t=String(t||'').replace(/\s+/g,' ').trim();
+  t=t.replace(/Обычно 10–20 минут на организацию\s*⚠\s*оценка;\s*здесь их/,'Обычно 10–20 минут на организацию; здесь их');
+  t=t.replace(/Онлайн-заказ — по ссылкам на официальные сервисы\.?/,P64_ONLINE);
+  return t;
+}
+function p64placeNotes(root){
+  root=root||document.getElementById('body');
+  if(!root)return;
+  root.querySelectorAll('.p39-org, .f').forEach(function(box){
+    const lab=box.querySelector('.lbl');
+    if(!lab||!/^Куда идти/.test((lab.textContent||'').trim()))return;
+    const texts=[];
+    const takeTxt=function(t){return /(Адрес, часы и как добраться|Заказать онлайн можно по ссылкам выше|Онлайн-заказ — по ссылкам)/.test(t)};
+    box.querySelectorAll('details .c19-mb, .hint, .p64-note').forEach(function(el){
+      const t=p64normNote(el.textContent||'');
+      if(!takeTxt(t))return;
+      texts.push(t);
+      const det=el.closest('details');
+      if(det&&box.contains(det))det.remove();
+      else el.remove();
+    });
+    let nxt=box.nextElementSibling;
+    while(nxt){
+      const t=p64normNote(nxt.textContent||'');
+      const grab=nxt.classList.contains('p64-note')||nxt.classList.contains('hint')||(nxt.tagName==='DETAILS'&&takeTxt(t));
+      if(!grab)break;
+      if(takeTxt(t))texts.push(t);
+      const rem=nxt; nxt=nxt.nextElementSibling; rem.remove();
+    }
+    const seen={};
+    const uniq=texts.filter(function(t){if(seen[t])return false;seen[t]=1;return true});
+    const row=box.querySelector(':scope > .row');
+    uniq.forEach(function(t){
+      const div=document.createElement('div');
+      div.className='p64-note';
+      div.textContent=t;
+      if(row)box.insertBefore(div,row);
+      else box.appendChild(div);
+    });
+  });
+}
+function p64enhanceList(h,reg){
+  h=p64fixHtml(h);
+  try{if(reg)p64lastReg=reg}catch(e){}
+  h=h.replace(/<span class="nm">([\s\S]*?)<\/span>/g,function(m,inner){
+    if(/p64-olinks/.test(inner))return m;
+    const parts=inner.split(/(<br\s*\/?>)/i);
+    const title=p64strip(parts[0].replace(/<[^>]+>/g,''));
+    if(!title)return m;
+    const rest=parts.slice(1).join('').replace(/\s*⚠\s*/g,' ');
+    const extra=p64extras(title);
+    return '<span class="nm">'+p64esc(title)+rest+(extra||'')+'</span>';
+  });
+  return h;
+}
+
+try{
+  if(typeof docCity==='function'&&!docCity.__p64){
+    const dc=docCity;
+    docCity=function(r){
+      try{p64lastReg=r||(typeof sReg==='function'?sReg(0):'')||(typeof A!=='undefined'&&A&&A.reg)||''}catch(e){}
+      return dc.apply(this,arguments);
+    };
+    docCity.__p64=1;
+  }
+}catch(e){}
+
+try{
+  if(typeof orgList==='function'&&!orgList.__p64){
+    const ol0=orgList;
+    orgList=function(list){
+      let h=ol0.apply(this,arguments);
+      try{h=p64enhanceList(h,p64reg())}catch(e){}
+      return h;
+    };
+    orgList.__p64=1;
+  }
+}catch(e){}
+
+try{
+  if(SCR.s2c&&typeof SCR.s2c.b==='function'&&!SCR.s2c.b.__p64){
+    const b0=SCR.s2c.b;
+    SCR.s2c.b=function(){
+      let h=b0.apply(this,arguments);
+      try{
+        h=p64fixHtml(h);
+        if(h&&h.indexOf('p64-olinks')<0&&/<div class="sl">/.test(h)){
+          h=p64enhanceList(h,p64reg());
+        }
+      }catch(e){}
+      return h;
+    };
+    SCR.s2c.b.__p64=1;
+  }
+}catch(e){}
+
+try{
+  if(typeof show==='function'&&!show.__p64){
+    const sh=show;
+    show=function(){
+      const r=sh.apply(this,arguments);
+      try{p64placeNotes(document.getElementById('body'))}catch(e){}
+      return r;
+    };
+    show.__p64=1;
+  }
+}catch(e){}
+try{p64placeNotes(document.getElementById('body'))}catch(e){}
+
+window.p64orgExtras=p64extras;
+window.p64orgUrls=P64_U;
 })();
 // ===== n29 END
 
