@@ -2406,7 +2406,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 22:34';
+var APPV='02.12.2026 22:50';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -17433,6 +17433,85 @@ try{
   window.p76sellCountry=p76sellCountry;
   window.p76buyCountry=p76buyCountry;
 }catch(e){}
+})();
+// p77: на экране «Сколько работы вас ждёт», под подписью «С Ситиусом быстрее…»,
+// мелкая строка про завышенную цену. Только сценарии с продажей
+// (Продать, Продать и купить), квартира и загородка. Сроки не меняем.
+(function(){
+var P77_HINT='Если цена завышена, продажа может затянуться больше чем на год.';
+function p77esc(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function p77sells(){
+  try{if(typeof sells==='function')return !!sells()}catch(e){}
+  try{return typeof A==='object'&&A&&(A.goal==='sell'||A.goal==='alt')}catch(e){}
+  return false;
+}
+function p77noteHtml(){
+  return '<div class="hint p77-overprice">'+p77esc(P77_HINT)+'</div>';
+}
+function p77patchHint(h){
+  h=String(h||'');
+  h=h.replace(/\s*<div class="hint p77-overprice">[\s\S]*?<\/div>/g,'');
+  if(!p77sells())return h;
+  if(/<div class="hint p72-hint">/.test(h))
+    return h.replace(/(<div class="hint p72-hint">[\s\S]*?<\/div>)/,'$1'+p77noteHtml());
+  return h;
+}
+function p77afterShow(){
+  const root=document.getElementById('body');
+  if(!root)return;
+  const notes=root.querySelectorAll('.p77-overprice');
+  const cap=root.querySelector('.p72-hint');
+  if(!p77sells()){
+    for(let i=0;i<notes.length;i++){if(notes[i].parentNode)notes[i].parentNode.removeChild(notes[i])}
+    return;
+  }
+  for(let i=1;i<notes.length;i++){if(notes[i].parentNode)notes[i].parentNode.removeChild(notes[i])}
+  let el=root.querySelector('.p77-overprice');
+  if(!el){
+    el=document.createElement('div');
+    el.className='hint p77-overprice';
+    el.textContent=P77_HINT;
+    if(cap&&cap.parentNode){
+      if(cap.nextSibling)cap.parentNode.insertBefore(el,cap.nextSibling);
+      else cap.parentNode.appendChild(el);
+    }
+  }else{
+    el.textContent=P77_HINT;
+    if(cap&&el.previousElementSibling!==cap&&cap.parentNode){
+      if(cap.nextSibling)cap.parentNode.insertBefore(el,cap.nextSibling);
+      else cap.parentNode.appendChild(el);
+    }
+  }
+}
+function p77wrapWork(){
+  if(!(typeof SCR==='object'&&SCR.work&&typeof SCR.work.b==='function')||SCR.work.b.__p77)return;
+  const b0=SCR.work.b;
+  SCR.work.b=function(){
+    let h=b0.apply(this,arguments);
+    try{h=p77patchHint(h)}catch(e){}
+    return h;
+  };
+  SCR.work.b.__p77=1;
+}
+function p77hookShow(){
+  p77wrapWork();
+  if(typeof show!=='function'||show.__p77)return;
+  const _show=show;
+  show=function(){
+    const r=_show.apply(this,arguments);
+    try{p77afterShow()}catch(e){}
+    return r;
+  };
+  show.__p77=1;
+  try{window.show=show}catch(e){}
+}
+p77hookShow();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',p77hookShow);
+else p77hookShow();
+setTimeout(p77hookShow,0);
+try{window.P77_HINT=P77_HINT}catch(e){}
 })();
 // ===== n29 END
 
