@@ -2406,7 +2406,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 20:36';
+var APPV='02.12.2026 20:40';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -16045,6 +16045,59 @@ try{
   window.p68wantPick=p68wantPick;
   window.p68fixPick=p68fixPick;
 }catch(e){}
+})();
+// p69: убрать пустоту в карточках расчёта налога и «Памятка» (оставшиеся <br> и скрытые панели «?»)
+(function(){
+function p69isMemoCard(card){
+  const b=card.querySelector('.c21-qhead b, :scope > b');
+  return !!(b&&(b.textContent||'').replace(/\s+/g,' ').trim()==='Памятка');
+}
+function p69stripLeadingBr(after){
+  let n=after&&after.nextSibling;
+  while(n&&(n.nodeName==='BR'||(n.nodeType===3&&!String(n.textContent).trim()))){
+    const gone=n; n=n.nextSibling; gone.parentNode&&gone.parentNode.removeChild(gone);
+  }
+}
+function p69cleanTaxCards(){
+  const root=document.getElementById('body');
+  if(!root)return;
+  root.querySelectorAll('.card.tcres').forEach(function(card){
+    [].slice.call(card.childNodes).forEach(function(n){
+      if(n.nodeName==='BR')n.parentNode.removeChild(n);
+    });
+  });
+  root.querySelectorAll('.card').forEach(function(card){
+    if(!p69isMemoCard(card))return;
+    const q=card.querySelector(':scope > .c21-qblock')||card.querySelector('.c21-qblock');
+    if(q&&q.parentNode===card)p69stripLeadingBr(q);
+    else{
+      const b=card.querySelector(':scope > b');
+      if(b)p69stripLeadingBr(b);
+    }
+  });
+}
+function p69hookShow(){
+  if(typeof show!=='function'||show.__p69)return;
+  const _show=show;
+  show=function(){
+    const r=_show.apply(this,arguments);
+    try{p69cleanTaxCards()}catch(e){}
+    return r;
+  };
+  show.__p69=1;
+  try{window.show=show}catch(e){}
+}
+p69hookShow();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',p69hookShow);
+else p69hookShow();
+setTimeout(p69hookShow,0);
+try{
+  document.head.insertAdjacentHTML('beforeend','<style>'
+    +'#body .card.tcres details.c21-panel:not([open]),'
+    +'#body .card details.c21-panel:not([open]){display:none}'
+    +'</style>');
+}catch(e){}
+try{p69cleanTaxCards()}catch(e){}
 })();
 // ===== n29 END
 
