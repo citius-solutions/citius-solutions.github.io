@@ -2402,7 +2402,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 12:46';
+var APPV='02.12.2026 12:51';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -12510,7 +12510,9 @@ try{
       '.p58-fav{margin-bottom:8px}'+
       '.p58-fav-card{border:1px solid rgba(201,164,106,.4);border-radius:9px;padding:8px 10px;margin:6px 0;background:rgba(30,47,74,.18)}'+
       '.p58-fav-card.on{border-color:#c9a46a;box-shadow:inset 3px 0 0 #c9a46a}'+
+      '.p58-fav-card .p58-fav-title{font-weight:650;font-size:13.5px;line-height:1.35;margin:0 0 3px}'+
       '.p58-fav-card .p58-fav-url{word-break:break-all;font-size:13px;line-height:1.35;margin:2px 0 4px}'+
+      '.p58-fav-card .p58-fav-note{font-size:12.5px;line-height:1.35;opacity:.88;margin:0 0 4px}'+
       '.p58-fav-card .p58-fav-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}'+
       '.p58-fav-card .p58-fav-act .btn{padding:6px 10px;font-size:12.5px;width:auto}'+
       '.p58-fav-add{margin-top:8px}'+
@@ -12957,22 +12959,49 @@ function p58favAddHtml(){
   return '<div class="p58-fav-add"><input id="p58-newlink" type="url" placeholder="https:// ссылка на объявление" aria-label="Ссылка на объявление" onkeydown="if(event.key===\'Enter\'){p58addFav();event.preventDefault()}">'+
     '<button type="button" class="btn ghost" style="width:100%;padding:7px;margin-top:4px" onclick="p58addFav()">Добавить ссылку</button></div>';
 }
+function p58urlKind(u){
+  u=String(u||'').toLowerCase();
+  if(/novostro|new-?build|object_type=2|\/zhk/.test(u))return 'новостройка';
+  if(/\/komnat|\/rooms?(?:\/|$)/.test(u)&&!/kvartir|\/flat/.test(u))return 'комната';
+  if(/\/dom[a]?\/|\/house|dacha|uchast|cottage|taunhaus|\/land/.test(u))return 'дом';
+  if(/kvartir|\/flat|apartments?/.test(u))return 'квартира';
+  return '';
+}
+function p58favTitle(o){
+  const pl=p58plat(o&&o.u);
+  const kind=p58urlKind(o&&o.u);
+  const note=String((o&&o.n)||'').trim();
+  let price='';
+  try{
+    const raw=(o&&(o.p||o.price||o.prc))||'';
+    const n=typeof num==='function'?num(raw):parseInt(String(raw).replace(/\D/g,''),10);
+    if(n>0)price=(typeof p58fmtM==='function'?p58fmtM(n):p58sp(n)+' ₽');
+  }catch(e){}
+  if(note)return note;
+  const bits=[];
+  if(pl&&pl!=='ссылка')bits.push(pl);
+  if(kind)bits.push(kind);
+  if(price)bits.push(price);
+  return bits.join(' · ')||(pl||'Объявление');
+}
 function p58favCard(o,i,mode){
   const on=A&&A.fpick===i;
   const name=p58shortUrl(o&&o.u);
-  const pl=p58plat(o&&o.u);
-  const note=o&&o.n?('<div class="hint">'+p58esc(o.n)+'</div>'):'';
+  const title=p58favTitle(o);
+  const note=String((o&&o.n)||'').trim();
+  const noteHtml=(note&&note!==title)?'<div class="p58-fav-note">'+p58esc(note)+'</div>':'';
   const href=o&&o.u&&/^https?:\/\//i.test(o.u)?'<a href="'+p58esc(o.u)+'" target="_blank" rel="noopener">открыть</a>':'';
   const pick=mode==='compact'&&!on?'':(
     '<button type="button" class="btn ghost" onclick="p58pickFav('+i+')">'+
     (on?'Выбран для покупки':'Выбрать для покупки')+'</button>'
   );
   return '<div class="p58-fav-card'+(on?' on':'')+'">'+
-    '<div class="hint">'+p58esc(pl)+'</div>'+
+    '<div class="p58-fav-title">'+p58esc(title)+'</div>'+
     '<div class="p58-fav-url">'+(name?p58esc(name):'Объект без ссылки')+'</div>'+
-    note+
+    noteHtml+
     '<div class="p58-fav-act">'+href+pick+'</div></div>';
 }
+
 function p58favHtml(mode){
   if(!p58isBuy())return '';
   const F=p58favs();
@@ -13269,6 +13298,103 @@ try{
   }
 }catch(e){}
 window.p58revealMkt=p58revealMkt;
+})();
+// p59 (2.12): две мелкие правки после p58.
+// Карточка «Выбранные объекты»: заголовок не пустой (площадка · тип или заметка),
+// без строки из одного «?». На «Моём пути» «О компанииО нас» — «О компании · О нас».
+// Не правит p6_auth_ui / p8 / p11 / p13 / p14.
+(function(){
+if(window.__p59)return;window.__p59=1;
+
+try{
+  if(!document.getElementById('n29-p59-css')){
+    const st=document.createElement('style');st.id='n29-p59-css';
+    st.textContent=
+      '.setlink.p59-about{justify-content:flex-start;gap:0;flex-wrap:wrap}'+
+      '.p58-fav-card .c21-qbtn{display:none}'+
+      '.p58-fav-card .c21-qhead-solo{display:none}'+
+      '.p58-fav-card .c21-qblock{display:contents}';
+    document.documentElement.appendChild(st);
+  }
+}catch(e){}
+
+const ABOUT_OLD='<div class="setlink"><span class="mut">О компании</span><a href="#" onclick="go(\'about\');return false">О нас</a></div>';
+const ABOUT_NEW='<div class="setlink p59-about"><span>О компании · <a href="#" onclick="go(\'about\');return false">О нас</a></span></div>';
+
+function p59fixAboutHtml(h){
+  if(typeof h!=='string'||!h)return h;
+  if(h.indexOf(ABOUT_OLD)>=0)h=h.split(ABOUT_OLD).join(ABOUT_NEW);
+  h=h.replace(/<span class="mut">О компании<\/span>\s*<a href="#" onclick="go\('about'\);return false">О нас<\/a>/g,
+    '<span>О компании · <a href="#" onclick="go(\'about\');return false">О нас</a></span>');
+  return h;
+}
+function p59fixAboutDom(){
+  try{
+    const root=document.getElementById('body');
+    if(!root)return;
+    root.querySelectorAll('.setlink').forEach(function(el){
+      const a=el.querySelector('a');
+      if(!a||!/^О нас$/.test((a.textContent||'').trim()))return;
+      const txt=(el.innerText||'').replace(/\s+/g,' ').trim();
+      if(/О компании\s*·\s*О нас/.test(txt))return;
+      const jammed=/О компании\s*О нас/.test(txt)||/ОкомпанииОнас/.test(txt.replace(/\s+/g,''));
+      if(!jammed&&!/О компании/.test(txt))return;
+      el.classList.add('p59-about');
+      el.innerHTML='<span>О компании · <a href="#" onclick="go(\'about\');return false">О нас</a></span>';
+    });
+  }catch(e){}
+}
+function p59cleanFavQ(){
+  try{
+    document.querySelectorAll('.p58-fav-card .c21-qblock, .p58-fav-card .c21-qhead-solo').forEach(function(block){
+      const card=block.closest('.p58-fav-card');
+      if(!card)return;
+      const btn=block.querySelector('.c21-qbtn');
+      if(btn)btn.remove();
+      const dets=[...block.querySelectorAll('details')];
+      dets.forEach(function(d){
+        const inner=d.querySelector('.c19-mb, .hint, .p58-fav-title')||d;
+        if(inner&&inner!==d)d.parentNode.insertBefore(inner,d);
+        d.remove();
+      });
+      // unwrap empty qhead
+      if(block.classList.contains('c21-qblock')||block.classList.contains('c21-qhead-solo')){
+        while(block.firstChild)block.parentNode.insertBefore(block.firstChild,block);
+        block.remove();
+      }
+    });
+    document.querySelectorAll('.p58-fav-card .c21-qbtn').forEach(function(b){b.remove()});
+  }catch(e){}
+}
+
+function p59wrap(id, fn){
+  try{
+    if(!SCR||!SCR[id]||typeof SCR[id].b!=='function')return;
+    const o=SCR[id].b;
+    if(o.__p59)return;
+    SCR[id].b=function(){
+      let h=o.apply(this,arguments);
+      try{h=fn(h)}catch(e){}
+      return h;
+    };
+    SCR[id].b.__p59=1;
+  }catch(e){}
+}
+p59wrap('path', p59fixAboutHtml);
+['theme','work','sum','s0a'].forEach(function(id){p59wrap(id, p59fixAboutHtml)});
+
+try{
+  if(typeof show==='function'&&!show.__p59){
+    const sh=show;
+    show=function(){
+      const r=sh.apply(this,arguments);
+      try{p59fixAboutDom();p59cleanFavQ()}catch(e){}
+      return r;
+    };
+    show.__p59=1;
+  }
+}catch(e){}
+try{p59fixAboutDom();p59cleanFavQ()}catch(e){}
 })();
 // ===== n29 END
 
