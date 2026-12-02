@@ -2406,7 +2406,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 17:54';
+var APPV='02.12.2026 20:36';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -15596,6 +15596,455 @@ if(typeof show==='function'&&!show.__p67){
 
 try{window.addEventListener('resize',function(){try{p67placeHeader()}catch(e){}})}catch(e){}
 try{p67placeHeader();p67cleanPathDom();p67resolvePick();p67paintPick()}catch(e){}
+})();
+// p68: объект покупки только на экранах покупки; налог в альт-пути — по продаваемой квартире; шкала НДФЛ с 2027
+(function(){
+function p68esc(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+}
+function p68isBuyPath(){
+  try{if(typeof buys==='function'&&buys())return true}catch(e){}
+  try{if(typeof nbMode==='function'&&nbMode())return true}catch(e){}
+  try{if(typeof A==='object'&&A&&A.goal==='new')return true}catch(e){}
+  return false;
+}
+function p68screenBlob(id){
+  id=id||'';
+  const s=typeof SCR==='object'&&SCR[id];
+  let title='', info='', step='';
+  try{title=String(typeof s.t==='function'?s.t():(s&&s.t)||'')}catch(e){}
+  try{info=String(typeof s.i==='function'?s.i():(s&&s.i)||'')}catch(e){}
+  try{step=((document.getElementById('stepinfo')||{}).innerText||'')}catch(e){}
+  return (id+' '+title+' '+info+' '+step).toLowerCase();
+}
+function p68isTaxScreen(id){
+  id=id||(typeof cur==='string'?cur:'');
+  const s=typeof SCR==='object'&&SCR[id];
+  if(s&&s.tax)return true;
+  if(id==='s10b'||id==='s10c'||id==='nn8')return true;
+  const blob=p68screenBlob(id);
+  return /налог · как заплатить|налог при продаже|сколько налога|налог и вычет|налоговый вычет|вычет при покупке/.test(blob);
+}
+function p68wantPick(){
+  if(!p68isBuyPath())return false;
+  const id=typeof cur==='string'?cur:'';
+  if(!id)return false;
+  if(p68isTaxScreen(id))return false;
+  if(id==='plan'||id==='agent'||id==='cb')return true;
+  if(/^(s8|kb8|kb8b|km6|s9|km9|sign|nb3|nn3|nn4)$/.test(id))return true;
+  const blob=p68screenBlob(id);
+  if(/проверк/.test(blob)&&/покупк|наслед|жильц|соседа|полная проверка/.test(blob))return true;
+  if(/договор и безопасный|договор и расчёт|подписан и подач|дду и эскроу/.test(blob))return true;
+  return false;
+}
+function p68fixPick(){
+  const want=p68wantPick();
+  const body=document.getElementById('body');
+  if(!body)return;
+  if(!want){
+    body.querySelectorAll('.p67-pickobj').forEach(function(n){n.remove()});
+    return;
+  }
+  if(body.querySelector('.p67-pickobj'))return;
+  try{
+    if(typeof p67pickCard==='function'){
+      const card=p67pickCard();
+      if(card)body.insertAdjacentHTML('afterbegin',card);
+    }
+  }catch(e){}
+}
+
+function p68saleAddr(j){
+  j=+j||0;
+  let city='', ad='';
+  try{city=(typeof sCity==='function'?sCity(j):'')||''}catch(e){}
+  try{
+    const o=typeof OB==='function'?OB(j):(typeof A==='object'?A:null);
+    if(!j)ad=(A&&A.addr)||'';
+    else ad=(o&&o.same==='y'?(A&&A.addr):((o&&o.addr)||''))||'';
+  }catch(e){}
+  return [city,ad].filter(function(x){return x&&String(x).trim()}).join(', ');
+}
+function p68taxSaleNote(){
+  try{if(typeof sells!=='function'||typeof buys!=='function'||!sells()||!buys())return ''}catch(e){return ''}
+  let n=1;
+  try{n=(typeof sObjs==='function'?sObjs():[]).length||1}catch(e){}
+  let s='Налог считаем по вашей продаваемой квартире';
+  if(n<=1){
+    const a=p68saleAddr(0);
+    if(a)s+=' · '+a;
+  }
+  return '<div class="hint p68-taxobj">'+p68esc(s)+'</div>';
+}
+
+function p68defaultYear(){
+  const d=new Date();
+  const y=d.getFullYear(), m=d.getMonth();
+  if(y>2026||(y===2026&&m>=11))return 2027;
+  return y;
+}
+function p68ensureWhen(){
+  try{
+    if(typeof A==='object'&&A&&(A.taxwhen!=='2026'&&A.taxwhen!=='2027'))
+      A.taxwhen=p68defaultYear()>=2027?'2027':'2026';
+  }catch(e){}
+}
+function p68taxYear(){
+  p68ensureWhen();
+  try{return A.taxwhen==='2026'?2026:2027}catch(e){return p68defaultYear()>=2027?2027:2026}
+}
+function p68other(){
+  try{return Math.max(0, typeof n0==='function'?n0(A.taxother):(+String(A.taxother||'').replace(/\s/g,''))||0)}catch(e){return 0}
+}
+function p68ndflScale(base, year){
+  base=Math.max(0,+base||0);
+  const bands=year>=2027
+    ?[[2400000,0.13],[5000000,0.15],[20000000,0.18],[50000000,0.20],[Infinity,0.22]]
+    :[[2400000,0.13],[Infinity,0.15]];
+  let tax=0, prev=0;
+  for(let i=0;i<bands.length;i++){
+    const lim=bands[i][0], r=bands[i][1];
+    if(base<=prev)break;
+    const chunk=Math.min(base,lim)-prev;
+    if(chunk>0)tax+=chunk*r;
+    prev=lim;
+  }
+  return Math.round(tax);
+}
+function p68taxOnSale(saleBase, year, other){
+  saleBase=Math.max(0,+saleBase||0);
+  other=Math.max(0,+other||0);
+  year=year||p68taxYear();
+  if(year>=2027)return p68ndflScale(saleBase+other,2027)-p68ndflScale(other,2027);
+  return p68ndflScale(saleBase,2026);
+}
+function p68topRate(totalBase, year){
+  totalBase=Math.max(0,+totalBase||0);
+  year=year||p68taxYear();
+  if(year>=2027){
+    if(totalBase>50000000)return 22;
+    if(totalBase>20000000)return 20;
+    if(totalBase>5000000)return 18;
+    if(totalBase>2400000)return 15;
+    return 13;
+  }
+  return totalBase>2400000?15:13;
+}
+function p68helpHtml(){
+  return 'С 2027 года доход от продажи складывается с другими доходами за год и облагается по шкале 13–22 % в зависимости от суммы доходов за год. Для денег, полученных в 2026 году, ставки 13 % и 15 %, отдельно от других доходов. Закон подписан 30.11.2026. <a href="https://kremlin.ru/acts/news/81396" target="_blank" rel="noopener">kremlin.ru/acts/news/81396</a>';
+}
+window.p68toggleTaxQ=function(btn){
+  try{
+    const box=(btn&&btn.closest&&btn.closest('.p68-taxyear')||document).querySelector('.p68-taxhelp');
+    if(!box)return;
+    const on=box.hasAttribute('hidden');
+    if(on)box.removeAttribute('hidden');else box.setAttribute('hidden','');
+    if(btn)btn.setAttribute('aria-expanded',on?'true':'false');
+  }catch(e){}
+};
+function p68moneyFields(){
+  p68ensureWhen();
+  const y=p68taxYear();
+  const chipsH=typeof chips==='function'
+    ?chips('taxwhen',[['2026','В 2026 году'],['2027','В 2027 или позже']])
+    :'';
+  const other=y>=2027
+    ?('<div class="lbl" style="margin-top:8px">Другие доходы за год, ₽ · зарплата, вклады, дивиденды</div>'
+      +'<input inputmode="numeric" aria-label="Другие доходы за год" placeholder="необязательно, по умолчанию 0" value="'
+      +(typeof hq==='function'?hq(A.taxother||''):p68esc(A.taxother||''))
+      +'" oninput="A.taxother=this.value" onchange="show(cur,true)">'
+      +'<div class="hint">Необязательное поле. Если не укажете, считаем ноль.</div>')
+    :'';
+  return '<div class="f p68-taxyear"><div class="c21-qhead"><div class="lbl">Когда получите деньги</div>'
+    +'<button type="button" class="c21-qbtn p68-taxq" aria-label="Справка" aria-expanded="false" onclick="p68toggleTaxQ(this)"></button></div>'
+    +chipsH
+    +'<div class="hint">Важна дата получения денег, а не подписания договора.</div>'
+    +'<div class="hint p68-taxratevis">'+p68stavkaHint()+'</div>'
+    +'<div class="c21-qblock p68-taxhelp hint" hidden>'+p68helpHtml()+'</div>'
+    +other+'</div>';
+}
+function p68stavkaHint(){
+  const y=p68taxYear();
+  if(y>=2027)return 'Налог с продажи — 13–22 % в зависимости от суммы доходов за год. Для денег, полученных в 2026 году, ставки 13 % и 15 %, отдельно от других доходов.';
+  return 'Для денег, полученных в 2026 году, ставки 13 % и 15 %, отдельно от других доходов. С 2027 года налог с продажи — 13–22 % в зависимости от суммы доходов за год.';
+}
+function p68s10bRate(){
+  const y=p68taxYear();
+  if(y>=2027)return 'Раньше срока — налог 13–22 % в зависимости от суммы доходов за год. Для денег, полученных в 2026 году, ставки 13 % и 15 %.';
+  return 'Раньше срока — для денег, полученных в 2026 году, ставки 13 % и 15 %, отдельно от других доходов. С 2027 года — 13–22 % в зависимости от суммы доходов за год.';
+}
+function p68placeEstimate(){
+  try{
+    if(p68taxYear()<2027)return;
+    if(!document.querySelector('.p68-taxest')){
+      const card=document.querySelector('.tcres');
+      if(card){
+        const el=document.createElement('div');
+        el.className='hint p68-taxest';
+        el.textContent='Точная сумма станет известна только по итогам года, когда сложатся все доходы. Это оценка.';
+        const head=card.querySelector('.c21-qhead');
+        if(head&&head.parentNode){
+          if(head.nextSibling)head.parentNode.insertBefore(el,head.nextSibling);
+          else head.parentNode.appendChild(el);
+        }else card.appendChild(el);
+      }
+    }
+    const year=document.querySelector('.p68-taxyear');
+    if(year&&!year.querySelector('.p68-taxratevis')){
+      const d=document.createElement('div');
+      d.className='hint p68-taxratevis';
+      d.textContent=p68stavkaHint();
+      year.appendChild(d);
+    }
+  }catch(e){}
+}
+function p68isSaleTaxScreen(id){
+  id=id||(typeof cur==='string'?cur:'');
+  try{if(typeof sells!=='function'||!sells())return false}catch(e){return false}
+  return id==='s10b'||id==='s10c';
+}
+function p68injectTaxDom(){
+  const id=typeof cur==='string'?cur:'';
+  const body=document.getElementById('body');
+  if(!body)return;
+  if(!p68isSaleTaxScreen(id)){
+    if(id!=='s10b'&&id!=='s10c'){
+      body.querySelectorAll('.p68-taxobj,.p68-taxyear').forEach(function(n){n.remove()});
+    }
+    return;
+  }
+  if(!body.querySelector('.p68-taxobj')){
+    const note=p68taxSaleNote();
+    if(note)body.insertAdjacentHTML('afterbegin',note);
+  }
+  let free=false;
+  try{const st=typeof taxStatus==='function'?taxStatus():{};free=!!st.free}catch(e){}
+  if(free){
+    body.querySelectorAll('.p68-taxyear').forEach(function(n){n.remove()});
+    return;
+  }
+  if(!body.querySelector('.p68-taxyear')){
+    const fields=p68moneyFields();
+    const cap=body.querySelector('.p68-taxobj');
+    if(cap)cap.insertAdjacentHTML('afterend',fields);
+    else body.insertAdjacentHTML('afterbegin',fields);
+  }
+}
+
+if(typeof ndfl==='function'&&!ndfl.__p68){
+  const _ndfl=ndfl;
+  ndfl=function(base){
+    try{return p68taxOnSale(base,p68taxYear(),p68taxYear()>=2027?p68other():0)}catch(e){return _ndfl.apply(this,arguments)}
+  };
+  ndfl.__p68=1;
+  try{window.ndfl=ndfl}catch(e){}
+}
+if(typeof ndflSplit==='function'&&!ndflSplit.__p68){
+  const _sp=ndflSplit;
+  ndflSplit=function(base){
+    try{
+      const y=p68taxYear(), other=y>=2027?p68other():0;
+      const t=p68taxOnSale(base,y,other);
+      const top=p68topRate(y>=2027?base+other:base,y);
+      const fmtT=typeof fmt==='function'?fmt(t):String(t);
+      if(y>=2027){
+        let s='<br><span class="mut" style="font-size:11.5px">';
+        if(other){
+          const mlnF=typeof mln==='function'?mln:function(n){return String(n)};
+          s+='НДФЛ с ('+mlnF(other)+' + '+mlnF(base)+') − НДФЛ с '+mlnF(other)+' → '+fmtT+'. ';
+        }
+        s+='Ставка доходит до '+top+' %.';
+        return s+'</span>';
+      }
+      const old=_sp.apply(this,arguments);
+      return (old||'')+'<br><span class="mut" style="font-size:11.5px">Ставка доходит до '+top+' %. Для денег, полученных в 2026 году, ставки 13 % и 15 %. С 2027 года — 13–22 % в зависимости от суммы доходов за год.</span>';
+    }catch(e){return _sp.apply(this,arguments)}
+  };
+  ndflSplit.__p68=1;
+}
+if(typeof taxRateNote==='function'&&!taxRateNote.__p68){
+  const _trn=taxRateNote;
+  taxRateNote=function(){
+    let s=_trn.apply(this,arguments);
+    try{
+      s=s.replace(/Налог с продажи считают отдельно от зарплаты:[\s\S]*?всего [^.<]+\.\s*/,p68stavkaHint()+' ');
+      if(s.indexOf('С 2027')<0&&s.indexOf('с 2027')<0)
+        s=p68stavkaHint()+' '+s;
+    }catch(e){}
+    return s;
+  };
+  taxRateNote.__p68=1;
+}
+if(typeof TAXCALC_B==='function'&&!TAXCALC_B.__p68){
+  const _tb=TAXCALC_B;
+  TAXCALC_B=function(){
+    p68ensureWhen();
+    let h=_tb.apply(this,arguments);
+    try{
+      h=h.replace(/Ставка — [^<]+/,p68stavkaHint());
+      if(p68taxYear()>=2027&&h.indexOf('p68-taxest')<0){
+        const i=h.indexOf('class="card tcres"');
+        if(i>=0){
+          const end=h.indexOf('</div>',i);
+          if(end>=0)h=h.slice(0,end+6)+p68estimateHint()+h.slice(end+6);
+        }
+      }
+      if(h.indexOf('p68-taxyear')<0){
+        const mark='<div class="f tcalc">';
+        const f=p68moneyFields();
+        h=h.indexOf(mark)>=0?h.replace(mark,f+mark):f+h;
+      }
+    }catch(e){}
+    return h;
+  };
+  TAXCALC_B.__p68=1;
+  try{window.TAXCALC_B=TAXCALC_B}catch(e){}
+}
+function p68estimateHint(){
+  return '<div class="hint p68-taxest">Точная сумма станет известна только по итогам года, когда сложатся все доходы. Это оценка.</div>';
+}
+function p68patchS10bHtml(h){
+  try{
+    h=h.replace(/Раньше срока — налог 13\s*%,\s*с части дохода за год свыше 2,4 млн ₽ — 15\s*%/,p68s10bRate());
+  }catch(e){}
+  return h;
+}
+if(SCR.s10b&&typeof SCR.s10b.b==='function'&&!SCR.s10b.b.__p68){
+  const b0=SCR.s10b.b;
+  SCR.s10b.b=function(){
+    let h=b0.apply(this,arguments);
+    try{
+      if(typeof sells==='function'&&sells()){
+        h=p68patchS10bHtml(h);
+        const note=p68taxSaleNote();
+        let free=false;
+        try{free=!!(typeof taxStatus==='function'&&taxStatus().free)}catch(e){}
+        const add=note+(free?'':p68moneyFields());
+        if(add)h=add+h;
+      }
+    }catch(e){}
+    return h;
+  };
+  SCR.s10b.b.__p68=1;
+}
+if(SCR.s10c&&typeof SCR.s10c.b==='function'&&!SCR.s10c.b.__p68){
+  const c0=SCR.s10c.b;
+  SCR.s10c.b=function(){
+    let h=c0.apply(this,arguments);
+    try{
+      if(typeof sells==='function'&&sells()){
+        const note=p68taxSaleNote();
+        if(note&&h.indexOf('p68-taxobj')<0)h=note+h;
+        let free=false;
+        try{free=!!(typeof taxStatus==='function'&&taxStatus().free)}catch(e){}
+        if(!free&&h.indexOf('p68-taxyear')<0){
+          const cap=h.indexOf('p68-taxobj');
+          if(cap>=0){
+            const end=h.indexOf('</div>',cap);
+            h=h.slice(0,end+6)+p68moneyFields()+h.slice(end+6);
+          }else h=p68moneyFields()+h;
+        }
+      }
+    }catch(e){}
+    return h;
+  };
+  SCR.s10c.b.__p68=1;
+}
+if(typeof planCosts==='function'&&!planCosts.__p68){
+  const pc0=planCosts;
+  planCosts=function(){
+    const R=pc0.apply(this,arguments);
+    try{
+      if(typeof sells==='function'&&!sells())return R;
+      const st=typeof taxStatus==='function'?taxStatus():{};
+      (R||[]).forEach(function(row){
+        if(!(row&&row[0]==='Налог с продажи'))return;
+        if(st.free)return;
+        try{if(typeof num==='function'?num(A.taxsum):(+A.taxsum))return}catch(e){}
+        const c=typeof taxCalc==='function'?taxCalc():null;
+        if(c&&c.t!=null){
+          const y=p68taxYear();
+          const top=p68topRate(y>=2027?(c.best===2?c.b2:c.b1)+p68other():(c.best===2?c.b2:c.b1),y);
+          row[1]='по расчёту: '+(typeof fmt==='function'?fmt(c.t):c.t)+(y>=2027?' · 13–22 % в зависимости от суммы доходов за год, ставка доходит до '+top+' %':' · для денег, полученных в 2026 году, ставки 13 % и 15 %, до '+top+' %');
+        }
+      });
+    }catch(e){}
+    return R;
+  };
+  planCosts.__p68=1;
+}
+if(typeof planHtml==='function'&&!planHtml.__p68){
+  const _ph=planHtml;
+  planHtml=function(){
+    let h=_ph.apply(this,arguments);
+    try{if(!p68isBuyPath())h=h.replace(/<div class="f p67-pickobj">[\s\S]*?<\/div><\/div>/,'')}catch(e){}
+    return h;
+  };
+  planHtml.__p68=1;
+  try{window.planHtml=planHtml}catch(e){}
+}
+if(typeof planText==='function'&&!planText.__p68){
+  const _pt=planText;
+  planText=function(){
+    let s=_pt.apply(this,arguments);
+    try{if(!p68isBuyPath())s=s.replace(/\nЧто покупаете:[^\n]*/,'')}catch(e){}
+    return s;
+  };
+  planText.__p68=1;
+}
+if(typeof planDoc==='function'&&!planDoc.__p68){
+  const _pd=planDoc;
+  planDoc=function(){
+    let h=_pd.apply(this,arguments);
+    try{if(!p68isBuyPath())h=h.replace(/<h2>Что покупаете<\/h2><p[^>]*>[\s\S]*?<\/p>/,'')}catch(e){}
+    return h;
+  };
+  planDoc.__p68=1;
+}
+if(typeof leadText==='function'&&!leadText.__p68){
+  const _lt=leadText;
+  leadText=function(L){
+    let s=_lt.call(this,L);
+    try{
+      if(!p68isBuyPath())
+        s=String(s||'').replace(/(?: · )?Объект покупки:[^\n]*/g,'').replace(/\n{3,}/g,'\n\n');
+    }catch(e){}
+    return s;
+  };
+  leadText.__p68=1;
+}
+
+function p68hookShow(){
+  if(typeof show!=='function'||show.__p68)return;
+  const _show=show;
+  show=function(){
+    const r=_show.apply(this,arguments);
+    try{p68fixPick();p68injectTaxDom();p68placeEstimate()}catch(e){}
+    return r;
+  };
+  show.__p68=1;
+  try{window.show=show}catch(e){}
+}
+p68hookShow();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',p68hookShow);
+else p68hookShow();
+setTimeout(p68hookShow,0);
+
+try{
+  document.head.insertAdjacentHTML('beforeend','<style>'
+    +'.p68-taxobj{margin:0 0 8px;padding:8px 10px;border-radius:10px;border:1px solid #c9a46a;background:rgba(201,164,106,.12)}'
+    +'.p68-taxyear{margin:0 0 8px}'
+    +'.p68-taxhelp{margin-top:6px}'
+    +'</style>');
+}catch(e){}
+try{p68fixPick();p68injectTaxDom();p68placeEstimate()}catch(e){}
+try{
+  window.p68taxOnSale=p68taxOnSale;
+  window.p68taxYear=p68taxYear;
+  window.p68topRate=p68topRate;
+  window.p68wantPick=p68wantPick;
+  window.p68fixPick=p68fixPick;
+}catch(e){}
 })();
 // ===== n29 END
 
