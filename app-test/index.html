@@ -2402,7 +2402,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 13:03';
+var APPV='02.12.2026 13:08';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -14149,6 +14149,94 @@ window.p61apply=p61apply;
 window.p61snap=p61snap;
 window.p61write=p61write;
 window.p61valFromX=p61valFromX;
+})();
+// p62 (2.12): на Итоге в тёмной теме текст «Документы» / «Расчёты» / подобных блоков
+// почти исчез: p58 задал цвет карточек темы (#f7f3ea), а фон «бумаги» плана остался
+// белым/кремовым (p9, !important). Возвращаем читаемый контраст палитры в обеих темах.
+// Другие светлые таблицы внутри .planpaper — тот же правила. Не правит p6_auth_ui / p8 / p11 / p13 / p14.
+(function(){
+if(window.__p62)return;window.__p62=1;
+try{
+  if(document.getElementById('n29-p62-css'))document.getElementById('n29-p62-css').remove();
+  const st=document.createElement('style');st.id='n29-p62-css';
+  st.textContent=
+    /* Итог — документ на светлой бумаге в обеих темах: чернила, не «выключенное» поле */
+    '#phone #body .planpaper,'+
+    'html[data-theme="dark"] #phone #body .planpaper,'+
+    'html[data-theme="light"] #phone #body .planpaper,'+
+    'body[data-theme="dark"] #phone #body .planpaper,'+
+    'body[data-theme="light"] #phone #body .planpaper{'+
+      'background:#fbf8f1!important;color:#243248!important;opacity:1}'+
+    '#phone #body .planpaper .card,'+
+    '#phone #body .planpaper .ord-sum,'+
+    '#phone #body .planpaper .note,'+
+    '#phone #body .planpaper .p60-note,'+
+    '#phone #body .planpaper .p60-over,'+
+    'html[data-theme="dark"] #phone #body .planpaper .card,'+
+    'html[data-theme="dark"] #phone #body .planpaper .ord-sum,'+
+    'html[data-theme="dark"] #phone #body .planpaper .note,'+
+    'html[data-theme="dark"] #phone #body .planpaper .card.risk,'+
+    'html[data-theme="light"] #phone #body .planpaper .card,'+
+    'html[data-theme="light"] #phone #body .planpaper .ord-sum,'+
+    'html[data-theme="light"] #phone #body .planpaper .note{'+
+      'background:#fff!important;color:#243248!important;border-color:#ece3cf!important;'+
+      'opacity:1!important;box-shadow:none}'+
+    '#phone #body .planpaper .card *,'+
+    '#phone #body .planpaper .ord-sum *,'+
+    '#phone #body .planpaper .note *,'+
+    'html[data-theme="dark"] #phone #body .planpaper .card *,'+
+    'html[data-theme="dark"] #phone #body .planpaper .ord-sum *,'+
+    'html[data-theme="dark"] #phone #body .planpaper .note *,'+
+    'html[data-theme="dark"] #phone #body .planpaper .card:not(.agx) b,'+
+    'html[data-theme="dark"] #phone #body .planpaper .card:not(.agx) .hint,'+
+    'html[data-theme="dark"] #phone #body .planpaper .card:not(.agx) .mut{'+
+      'color:#243248!important;opacity:1}'+
+    '#phone #body .planpaper .lbl,'+
+    'html[data-theme="dark"] #phone #body .planpaper .lbl,'+
+    'html[data-theme="light"] #phone #body .planpaper .lbl,'+
+    '#phone #body .planpaper .pp-br,'+
+    'html[data-theme="dark"] #phone #body .planpaper .pp-br{color:#a8844a!important}'+
+    '#phone #body .planpaper h2.pp-t,'+
+    '#phone #body .planpaper b,'+
+    '#phone #body .planpaper .ord-sum b,'+
+    'html[data-theme="dark"] #phone #body .planpaper b,'+
+    'html[data-theme="dark"] #phone #body .planpaper .ord-sum b,'+
+    'html[data-theme="dark"] #phone #body .planpaper .card:not(.agx) b{'+
+      'color:#1e2f4a!important}'+
+    '#phone #body .planpaper .hint,'+
+    '#phone #body .planpaper .mut,'+
+    '#phone #body .planpaper .pp-sub,'+
+    '#phone #body .planpaper .p60-note,'+
+    '#phone #body .planpaper .p60-over,'+
+    '#phone #body .planpaper .p39-stnote,'+
+    '#phone #body .planpaper .p40-duty,'+
+    '#phone #body .planpaper .about-c span,'+
+    '#phone #body .planpaper .ord-sum span,'+
+    'html[data-theme="dark"] #phone #body .planpaper .hint,'+
+    'html[data-theme="dark"] #phone #body .planpaper .mut,'+
+    'html[data-theme="dark"] #phone #body .planpaper .p60-note,'+
+    'html[data-theme="dark"] #phone #body .planpaper .p60-over,'+
+    'html[data-theme="dark"] #phone #body .planpaper .card:not(.agx) .hint,'+
+    'html[data-theme="dark"] #phone #body .planpaper .card:not(.agx) .mut{'+
+      'color:#5a6e8a!important;opacity:1}'+
+    '#phone #body .planpaper a,'+
+    '#phone #body .planpaper .about-c a,'+
+    'html[data-theme="dark"] #phone #body .planpaper a,'+
+    'html[data-theme="dark"] #phone #body .planpaper .card:not(.agx) a{'+
+      'color:#a8844a!important}'+
+    '#phone #body .planpaper .note.risk,'+
+    '#phone #body .planpaper .p38-gap,'+
+    'html[data-theme="dark"] #phone #body .planpaper .note.risk,'+
+    'html[data-theme="dark"] #phone #body .planpaper .p38-gap,'+
+    'html[data-theme="dark"] #phone #body .planpaper .p38-gap *{'+
+      'background:#f6ecd8!important;color:#1e2f4a!important;border-color:#c9a46a!important;opacity:1}'+
+    /* PDF-превью той же бумаги */
+    '#pdfview .planpaper .card,'+
+    '#pdfview .planpaper .ord-sum,'+
+    '#pdfview .planpaper .note{background:#fff!important;color:#243248!important}'+
+    '#pdfview .planpaper .card *,#pdfview .planpaper .ord-sum *{color:#243248!important}';
+  document.documentElement.appendChild(st);
+}catch(e){}
 })();
 // ===== n29 END
 
