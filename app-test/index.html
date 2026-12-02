@@ -2402,7 +2402,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 13:12';
+var APPV='02.12.2026 13:24';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -9773,7 +9773,7 @@ function p46fixRange(body){
   if(date&&!date.getAttribute('data-p46rng')){
     const day=(typeof TODAY==='function'?TODAY():'');
     date.setAttribute('data-p46rng','1');
-    date.textContent='От цены покупки −1 млн до +10 % — запас на торг.'+(day?' Расчёт на '+day+'.':'');
+    date.textContent=(day?'Расчёт на '+day+'.':'');
   }
   const price=blk.querySelector('.p46-price');
   const lab=blk.querySelector('.p46-rangelbl');
@@ -12875,9 +12875,11 @@ function p58areaBlock(j){
   try{
     if(typeof aRange==='function'){const r=aRange();lo=r[0]||'';hi=r[1]||''}
   }catch(e){}
+  const fa=function(n){if(n===''||n==null)return '';const x=+n;if(!(x>0)&&x!==0)return String(n).replace('.',',');return (Math.round(x*10)/10).toFixed(1).replace(/\.0$/,'').replace('.',',')};
+  lo=fa(lo);hi=fa(hi);
   const lab=lt==='house'?'Площадь дома':'Общая площадь';
   const aman=A&&A.aman;
-  return '<div class="f"><div class="lbl">'+lab+', м² · желаемая ±10%</div>'+
+  return '<div class="f"><div class="lbl">'+lab+', м² · желаемая ±5%</div>'+
     '<div class="row"><input placeholder="желаемая" inputmode="decimal" value="'+p58esc(des)+
     '" oninput="A.adesired=this.value;A.aman=0;try{if(typeof bSet===\'function\')bSet('+j+',\'adesired\',this.value)}catch(e){};var r=typeof aRange===\'function\'?aRange():[0,0];var f=this.parentNode.parentNode.querySelectorAll(\'.ar input\');if(f[0])f[0].value=r[0]||\'\';if(f[1])f[1].value=r[1]||\'\'"></div>'+
     '<div class="row ar" style="margin-top:5px"><input placeholder="от" inputmode="decimal" value="'+p58esc(lo)+
@@ -12885,8 +12887,8 @@ function p58areaBlock(j){
     '<input placeholder="до" inputmode="decimal" value="'+p58esc(hi)+
     '" oninput="A.amax=this.value;A.amin=A.amin||String(typeof aRange===\'function\'?aRange()[0]:\'\');A.aman=1;try{if(typeof bSet===\'function\'){bSet('+j+',\'amax\',A.amax);bSet('+j+',\'aman\',1)}}catch(e){}"></div>'+
     '<div class="hint">'+(aman
-      ?'Диапазон изменён вручную · <a href="#" onclick="A.aman=0;A.amin=\'\';A.amax=\'\';try{if(typeof bSet===\'function\'){bSet('+j+',\'aman\',0);bSet('+j+',\'amin\',\'\');bSet('+j+',\'amax\',\'\')}}catch(e){}show(cur,true);return false">вернуть ±10%</a>'
-      :'От/до = желаемая ±10%, можно изменить.')+'</div></div>';
+      ?'Диапазон изменён вручную · <a href="#" onclick="A.aman=0;A.amin=\'\';A.amax=\'\';try{if(typeof bSet===\'function\'){bSet('+j+',\'aman\',0);bSet('+j+',\'amin\',\'\');bSet('+j+',\'amax\',\'\')}}catch(e){}show(cur,true);return false">вернуть ±5%</a>'
+      :'От/до = желаемая ±5%, можно изменить.')+'</div></div>';
 }
 function p58floorBlock(){
   const lt=p58lt(p58j());
@@ -12909,7 +12911,7 @@ function p58priceBlock(j){
   const pman=A&&A.pman;
   let hint='';
   if(pman)hint='';
-  else hint='По умолчанию — от цены покупки до +5%. ';
+  else hint='От — по цене метра для минимальной площади с запасом 3 %, до — цена покупки +5 % на торг. ';
   hint+='Можно изменить вручную. Обычный торг — 3–5 % от цены объявления';
   if(pman)hint+=' · <a href="#" onclick="A.pman=0;A.pmin=\'\';A.pmax=\'\';try{if(typeof bSet===\'function\'){bSet('+j+',\'pman\',0);bSet('+j+',\'pmin\',\'\');bSet('+j+',\'pmax\',\'\')}}catch(e){}show(cur,true);return false">вернуть по умолчанию</a>';
   hint+='.';
@@ -13114,6 +13116,7 @@ function p58searchHtml(j){
     p58floorBlock()+
     p58priceBlock(j)+
     '<button type="button" class="btn ghost p58-go" onclick="go(\'live\')">Смотреть объекты</button>'+
+    '<div class="p63-plat">Это стартовые фильтры. На Циане, Авито и Домклике их можно изменить: цену, площадь, район.</div>'+
     '</div>';
 }
 function p58summaryHtml(){
@@ -13413,10 +13416,11 @@ try{p59fixAboutDom();p59cleanFavQ()}catch(e){}
 })();
 // p60 (2.12): диапазон поиска покупки — одно правило везде.
 // Заполненные «Ищу от / до, ₽» — единственный источник (Объекты, Циан/Авито/Домклик, Итог, реалистичный вариант, этап 6).
-// Если пусто: от цены покупки до +5% (больше не −1 млн / +10%).
+// Если пусто: от = цена м² × мин. площадь (±5% от желаемой) × 0,97, округление 50 тыс.,
+// до = цена покупки +5% (не от площади). Нет площади — нижняя граница = цена покупки −5%.
 // Подсказка: «Обычный торг — 3–5 % от цены объявления.» Без второй вилки и без «цель с торгом».
 // Если «до» выше суммы от продажи (+ свои/ипотека) больше чем на 5%: мягкая строка «Это на N % выше…» (без «!», не блокирует).
-// Не правит p6_auth_ui / p8 / p11 / p13 / p14. Площадь ±10% не меняет.
+// Не правит p6_auth_ui / p8 / p11 / p13 / p14. Площадь поиска ±5% (отдельный p63).
 (function(){
 if(window.__p60)return;window.__p60=1;
 
@@ -13502,27 +13506,56 @@ function p60manRange(j){
   if(lo>0)return [lo,hi];
   return [lo,hi];
 }
-function p60defRange(price){
+function p60round50(n){
+  return Math.round((+n||0)/5e4)*5e4;
+}
+function p60desiredArea(j){
+  j=p60j(j);
+  let d=0;
+  try{if(typeof bGet==='function')d=p60n(bGet(j,'adesired'))}catch(e){}
+  if(!(d>0))d=p60n(A&&A.adesired);
+  return d>0?d:0;
+}
+function p60minArea(j){
+  try{
+    if(typeof aRange==='function'){
+      const r=aRange();
+      if(r&&+r[0]>0)return +r[0];
+    }
+  }catch(e){}
+  const d=p60desiredArea(j);
+  return d>0?Math.round(d*0.95*10)/10:0;
+}
+function p60hiOf(price){
+  price=p60n(price);
+  if(!(price>0))return 0;
+  const small=(typeof BSMALL==='number'?BSMALL:2000000);
+  const step=price<small?1e4:1e5;
+  return Math.round(price*1.05/step)*step;
+}
+function p60defRange(price,j){
   price=p60n(price);
   if(!(price>0))return [0,0];
-  const small=(typeof BSMALL==='number'?BSMALL:2000000);
-  if(price<small){
-    price=Math.round(price/1e4)*1e4;
-    return [price,Math.round(price*1.05/1e4)*1e4];
-  }
-  price=Math.round(price/1e5)*1e5;
-  return [price,Math.round(price*1.05/1e5)*1e5];
+  const hi=p60hiOf(price);
+  const des=p60desiredArea(j);
+  const minA=p60minArea(j);
+  let lo=0;
+  if(des>0&&minA>0)lo=p60round50(price/des*minA*0.97);
+  else lo=p60round50(price*0.95);
+  if(!(lo>0))lo=p60round50(price*0.95);
+  if(hi>0&&lo>hi)lo=hi;
+  return [lo,hi];
 }
 function p60range(j,b){
   j=p60j(j);
   const man=p60manRange(j);
   if(man)return man;
   const price=p60buyPrice(j)||p60n(b);
-  if(price>0)return p60defRange(price);
+  if(price>0)return p60defRange(price,j);
   try{
     if(typeof budget==='function'){
       const bud=budget();
-      if(bud>0)return p60defRange(bud);
+      if(bud>0)return p60defRange(bud,j);
     }
   }catch(e){}
   return [0,0];
@@ -13586,7 +13619,7 @@ function p60hint(j){
   if(p60isMan(j)||p60manRange(j)){
     return HINT+' · <a href="#" onclick="p60resetSeek('+p60j(j)+');return false">вернуть по умолчанию</a>';
   }
-  return 'По умолчанию — от цены покупки до +5%. Можно изменить. '+HINT;
+  return 'От — по цене метра для минимальной площади с запасом 3 %, до — цена покупки +5 % на торг. Можно изменить. '+HINT;
 }
 
 function p60setSeek(j,k,v){
@@ -13599,7 +13632,7 @@ function p60setSeek(j,k,v){
     try{if(typeof bGet==='function')cur=bGet(j,other)||''}catch(e){}
     if(!cur&&A)cur=A[other]||'';
     if(!p60n(cur)){
-      const def=p60defRange(p60buyPrice(j));
+      const def=p60defRange(p60buyPrice(j),j);
       const fill=String(k==='pmin'?def[1]:def[0]);
       if(A)A[other]=fill;
       try{if(typeof bSet==='function')bSet(j,other,fill)}catch(e){}
@@ -13660,7 +13693,9 @@ function p60fixHintText(root){
     OLD_RANGE.lastIndex=0;
     let n=t.replace(OLD_RANGE,HINT);
     n=n.replace(/От бюджета −1 млн до \+10% — запас на торг\.?\s*/g,'');
-    n=n.replace(/от бюджета −1 млн до \+10%/g,'от цены покупки до +5%');
+    n=n.replace(/от бюджета −1 млн до \+10%/g,'От — по цене метра для минимальной площади с запасом 3 %, до — цена покупки +5 % на торг.');
+    n=n.replace(/от цены покупки до \+5%/g,'От — по цене метра для минимальной площади с запасом 3 %, до — цена покупки +5 % на торг.');
+    n=n.replace(/\s*—\s*запас на торг\.?/g,'');
     if(n===t){
       if(/−1 млн/.test(t)||/\+10\s*%/.test(t))n=HINT+(el.classList.contains('fx20-date')&&typeof TODAY==='function'?' Расчёт на '+TODAY()+'.':'');
     }
@@ -13674,6 +13709,34 @@ function p60fixHintText(root){
   });
 }
 
+function p60shortM(n){
+  n=+n||0;
+  const m=n/1e6;
+  let s=m.toFixed(2).replace(/\.?0+$/,'').replace('.',',');
+  if(!s)s='0';
+  return s+' млн';
+}
+function p60rngT(lo,hi){
+  lo=+lo||0;hi=+hi||0;
+  const small=(typeof BSMALL==='number'?BSMALL:2000000);
+  if(hi<small){
+    try{if(typeof fmt==='function')return String(fmt(lo)).replace(/\s*₽\s*$/,'')+' – '+fmt(hi)}catch(e){}
+    return p60sp(lo)+' – '+p60sp(hi);
+  }
+  return p60shortM(lo).replace(/\s*млн\s*$/,'')+'–'+p60shortM(hi);
+}
+try{
+  if(typeof rngT==='function'&&!rngT.__p60){
+    const rt0=rngT;
+    const wrapped=function(lo,hi){
+      try{return p60rngT(lo,hi)}catch(e){}
+      return rt0.apply(this,arguments);
+    };
+    wrapped.__p60=1;
+    try{rngT=wrapped}catch(e){try{window.rngT=wrapped}catch(e2){}}
+  }
+}catch(e){}
+
 if(typeof buyRange==='function'&&!buyRange.__p60){
   const br0=buyRange;
   buyRange=function(b){
@@ -13681,7 +13744,7 @@ if(typeof buyRange==='function'&&!buyRange.__p60){
       const r=p60range(typeof bAct==='function'?bAct():0,b);
       if(r&&(r[0]>0||r[1]>0))return r;
     }catch(e){}
-    try{return p60defRange(b)}catch(e){}
+    try{return p60defRange(b,typeof bAct==='function'?bAct():0)}catch(e){}
     return br0.apply(this,arguments);
   };
   buyRange.__p60=1;
@@ -14292,6 +14355,130 @@ try{
     '#pdfview .planpaper .card *,#pdfview .planpaper .ord-sum *{color:#243248!important}';
   document.documentElement.appendChild(st);
 }catch(e){}
+})();
+// p63 (2.12): площадь поиска ±5% (50 м² → 47,5–52,5) везде: старт, Объекты, этап 6, ссылки.
+// Нижняя цена по умолчанию: цена м² × мин. площадь × 0,97, округление 50 тыс.
+// Под кнопками площадок: «Это стартовые фильтры. … можно изменить: цену, площадь, район.»
+// Не трогает коридор рыночной цены на графике и не правит p6_auth_ui / p8 / p11 / p13 / p14.
+(function(){
+if(window.__p63)return;window.__p63=1;
+
+function p63aNum(v){
+  if(v==null||v==='')return 0;
+  if(typeof v==='number')return v>0?v:0;
+  const s=String(v).trim().replace(/\s/g,'').replace(',','.').replace(/[^\d.]/g,'');
+  const n=parseFloat(s);
+  return n>0?n:0;
+}
+function p63fmtA(n){
+  if(n===''||n==null)return '';
+  const x=p63aNum(n);
+  if(!(x>0))return String(n).replace('.',',');
+  return (Math.round(x*10)/10).toFixed(1).replace(/\.0$/,'').replace('.',',');
+}
+function p63areaBand(d){
+  d=p63aNum(d);
+  if(!(d>0))return [0,0];
+  return [Math.round(d*0.95*10)/10, Math.round(d*1.05*10)/10];
+}
+window.p63fmtA=p63fmtA;
+window.p63aNum=p63aNum;
+window.p63areaBand=p63areaBand;
+
+try{if(typeof aRange==='function'&&!aRange.__p63){
+  const a0=aRange;
+  aRange=function(){
+    try{
+      if(typeof A!=='undefined'&&A&&A.aman){
+        return [p63aNum(A.amin),p63aNum(A.amax)];
+      }
+      const d=p63aNum(typeof A!=='undefined'&&A&&A.adesired);
+      return p63areaBand(d);
+    }catch(e){}
+    return a0.apply(this,arguments);
+  };
+  aRange.__p63=1;
+}}catch(e){}
+try{if(typeof kRange==='function'&&!kRange.__p63){
+  const k0=kRange;
+  kRange=function(){
+    try{
+      const d=p63aNum(typeof A!=='undefined'&&A&&A.karea);
+      return p63areaBand(d);
+    }catch(e){}
+    return k0.apply(this,arguments);
+  };
+  kRange.__p63=1;
+}}catch(e){}
+
+function p63fixAreaCopy(root){
+  root=root||document.getElementById('body');
+  if(!root)return;
+  root.querySelectorAll('.lbl, .hint, .note, .p60-note, a, .p46-rangelbl, .big').forEach(function(el){
+    const t=el.innerHTML||'';
+    if(!/±10\s*%/.test(t))return;
+    if(/рынк|середин|график|коридор/i.test(t))return;
+    if(!/желаемая|площад|м²|м2|вернуть ±10|От\/до =/.test(t))return;
+    el.innerHTML=t.replace(/±10\s*%/g,'±5%');
+  });
+  // 47.5 → 47,5 в полях от/до площади, если это автодиапазон
+  try{
+    if(!(typeof A!=='undefined'&&A&&A.aman)&&typeof aRange==='function'){
+      const r=aRange();
+      const fields=root.querySelectorAll('.ar input, input[placeholder="от"], input[placeholder="до"]');
+      const box=root.querySelector('.ar');
+      if(box){
+        const ins=box.querySelectorAll('input');
+        if(ins[0]&&r[0]>0)ins[0].value=p63fmtA(r[0]);
+        if(ins[1]&&r[1]>0)ins[1].value=p63fmtA(r[1]);
+      }
+    }
+  }catch(e){}
+}
+
+const P63_PLAT='Это стартовые фильтры. На Циане, Авито и Домклике их можно изменить: цену, площадь, район.';
+function p63platHtml(){
+  return '<div class="p63-plat">'+P63_PLAT+'</div>';
+}
+function p63isPlatBtn(el){
+  const t=((el.innerText||el.textContent||'')+' '+(el.getAttribute('aria-label')||'')).replace(/\s+/g,' ').trim();
+  return /Смотреть на Циане|на Авито|на Домклике|Смотреть объекты/.test(t);
+}
+function p63placePlat(root){
+  root=root||document.getElementById('body');
+  if(!root)return;
+  try{if(typeof buys==='function'&&!buys())return}catch(e){}
+  const btns=[...root.querySelectorAll('a, button, .btn')].filter(p63isPlatBtn);
+  const seen=new Set();
+  btns.forEach(function(btn){
+    const host=btn.closest('.f, .p58-search, .card')||btn.parentNode;
+    if(!host||seen.has(host))return;
+    seen.add(host);
+    if(host.querySelector(':scope > .p63-plat, .p63-plat'))return;
+    host.insertAdjacentHTML('beforeend', p63platHtml());
+  });
+}
+try{
+  if(!document.getElementById('n29-p63-css')){
+    const st=document.createElement('style');st.id='n29-p63-css';
+    st.textContent='.p63-plat{font-size:12.5px;line-height:1.4;margin-top:8px;opacity:.88}'+
+      '.planpaper .p63-plat{font-size:12px;opacity:.8}';
+    document.documentElement.appendChild(st);
+  }
+}catch(e){}
+
+try{
+  if(typeof show==='function'&&!show.__p63){
+    const sh=show;
+    show=function(){
+      const r=sh.apply(this,arguments);
+      try{p63fixAreaCopy();p63placePlat()}catch(e){}
+      return r;
+    };
+    show.__p63=1;
+  }
+}catch(e){}
+try{p63fixAreaCopy();p63placePlat()}catch(e){}
 })();
 // ===== n29 END
 
