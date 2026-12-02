@@ -2402,7 +2402,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='01.12.2026 19:30';
+var APPV='02.12.2026 11:47';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -11418,7 +11418,7 @@ try{
 // в одной записи A. При смене цели их снимок кладётся в A._gstate[старая],
 // а для новой цели восстанавливается её снимок или пустые значения.
 // Данные, введённые на этом же пути, при возврате на него сохраняются.
-const P52_KEYS=['adesired','amin','amax','aman','dist','xdist','lrooms','ltype','xt','pmin','pmax','pman','pcenter','bbud','own','mortsum','pay','mort','msk','reg','city'];
+const P52_KEYS=['adesired','amin','amax','aman','dist','xdist','lrooms','ltype','xt','need','pmin','pmax','pman','pcenter','bbud','own','mortsum','pay','mort','msk','reg','city'];
 function p52emptyVal(k){
   if(k==='dist'||k==='xdist'||k==='lrooms'||k==='pay')return [];
   if(k==='aman'||k==='pman'||k==='mort'||k==='msk')return 0;
@@ -11836,12 +11836,14 @@ function p55avBuyURL(city,opt){
   if(hi)p.push(['pmin',lo],['pmax',hi]);
   (opt.districts||[]).forEach(function(id){if(id)p.push(['district',id])});
   const a1=opt.a1,a2=opt.a2;
+  const extra=opt.extraPairs||[];
   const ranges=(a2&&typeof p55avF==='function')?[[1156,a1,a2]]:[];
-  if((multi||ranges.length)&&typeof p55avF==='function'){
+  if((multi||ranges.length||extra.length)&&typeof p55avF==='function'){
     const pairs=[[402,2118]];
     if(typ==='vtorichka')pairs.push([998,10508]);
     else if(typ==='novostroyka')pairs.push([998,10510]);
     ids.forEach(function(id){pairs.push([1098,id])});
+    extra.forEach(function(pv){if(pv&&pv.length>=2)pairs.push([pv[0],pv[1]])});
     p.push(['f',p55avF(pairs,ranges)]);
   }
   const q=typeof qs==='function'?qs(p):p.map(function(x){return x[0]+'='+encodeURIComponent(x[1])}).join('&');
@@ -11912,6 +11914,215 @@ function p55avBuyURL(city,opt){
   return h.replace('Авито — цена и район (если выбран один), комнаты и площадь задайте на сайте ⚠','Авито — тип, комнаты, цена, площадь, район');
 }}}
 window.p55rooms=p55rooms;window.p55avBuyURL=p55avBuyURL;window.p55avSlug=p55avSlug;
+// ---------- n29 (2.12) · «Не первый / не последний / последний этаж» в Объектах и в ссылках
+// На старте чип пишет need: nf1 (и top / ntop), но экран «Объекты» это не показывал,
+// а в ссылку Авито/Домклик этаж не попадал (Циан — только is_first_floor=0, и то если nfOn видел need).
+// Авито «Не первый»: живой чекбокс 02.12.2026 data-marker="params[110486]/checkbox/438738"
+// (params[110486]=438738) — добавляем парой в f=. Коды «Не последний» / «Только последний»
+// на Авито в этой сессии снять не удалось (сайт ограничил IP после чтения формы).
+// Циан: is_first_floor=0, is_last_floor=0 / 1 — не ослабляем уже работающий фильтр.
+// Домклик: на /pokupka/kvartiry/vtorichka нет локации, а floor_not_first там не применяется
+// (1-й этаж оставался в выдаче). Переводим покупку на /search?deal_type=sale&…&aids= —
+// тот же формат, что уже подтверждён для продажи; этаж — параметры offers-service
+// (floor_not_first / floor_not_last / floor_last и floor__gte=2 как «от 2-го»).
+// aids населённых пунктов — geo-service.domclick.ru 02.12.2026. Районы СПб и
+// Янино-1 / Девяткино / Новое Девяткино в геосервисе не нашлись — их по-прежнему
+// выбирают на сайте.
+function p56need(){
+  let n=[];
+  try{
+    if(typeof bGet==='function'){
+      const v=bGet(typeof bAct==='function'?bAct():0,'need');
+      if(v&&v.length)n=v.slice();
+    }
+  }catch(e){}
+  if((!n||!n.length)&&A&&A.need&&A.need.length)n=A.need.slice();
+  return (n||[]).map(function(x){return x==='floor'?'nf1':x});
+}
+function p56has(k){return p56need().indexOf(k)>=0}
+function p56avFloorPairs(){
+  const P=[];
+  if(p56has('nf1'))P.push([110486,438738]);
+  return P;
+}
+function p56syncNeed(){
+  try{
+    const n=p56need();
+    if(n&&n.length)A.need=n;
+  }catch(e){}
+}
+const P56_DC_AIDS={'Кудрово':300001133,'Мурино':22800087,'Бугры':41398,'Сертолово':5423,'Всеволожск':5505,'Санкт-Петербург':597,'Ленинградская область':604};
+function p56dcAid(town){
+  if(town&&town[0]&&P56_DC_AIDS[town[0]])return P56_DC_AIDS[town[0]];
+  if(!town)return 597;
+  return 0;
+}
+
+{const old=p55avBuyURL;if(typeof old==='function'){
+  p55avBuyURL=function(city,opt){
+    opt=opt||{};
+    const extra=(opt.extraPairs||[]).concat(p56avFloorPairs());
+    opt.extraPairs=extra;
+    return old(city,opt);
+  };
+  window.p55avBuyURL=p55avBuyURL;
+}}
+
+{const cu=cianURL;cianURL=function(town){
+  let u=cu(town);
+  if(A&&A.ltype==='house')return u;
+  if(p56has('nf1')&&u.indexOf('is_first_floor=')<0)u+='&is_first_floor=0';
+  if(p56has('ntop')&&u.indexOf('is_last_floor=')<0)u+='&is_last_floor=0';
+  else if(p56has('top')&&u.indexOf('is_last_floor=')<0)u+='&is_last_floor=1';
+  return u;
+}}
+
+{const dp=domParams;domParams=function(){
+  const p=dp.apply(this,arguments)||[];
+  if(A&&A.ltype==='house')return p;
+  if(p56has('nf1')){
+    if(!p.some(function(x){return x[0]==='floor_not_first'}))p.push(['floor_not_first',1]);
+    if(!p.some(function(x){return x[0]==='floor__gte'}))p.push(['floor__gte',2]);
+  }
+  if(p56has('ntop')&&!p.some(function(x){return x[0]==='floor_not_last'}))p.push(['floor_not_last',1]);
+  else if(p56has('top')&&!p.some(function(x){return x[0]==='floor_last'}))p.push(['floor_last',1]);
+  return p;
+}}
+
+{const old=typeof domURL==='function'?domURL:null;
+domURL=function(town){
+  if(A&&(A.ltype==='house'||A.ltype==='room'))return old?old.apply(this,arguments):'';
+  const aid=p56dcAid(town);
+  const extra=(typeof domParams==='function'?domParams():[]);
+  const P=[['deal_type','sale'],['category','living']];
+  if(!A||A.ltype!=='new')P.push(['offer_type','flat']);
+  if(A&&A.ltype!=='sec'&&A.ltype!=='room')P.push(['offer_type','layout']);
+  if(aid)P.push(['aids',aid]);
+  const host=(typeof DC==='string'&&DC)?DC:'https://spb.domclick.ru';
+  const q=(typeof qs==='function'?qs(P.concat(extra)):P.concat(extra).map(function(x){return x[0]+'='+encodeURIComponent(x[1])}).join('&'));
+  return host+'/search?'+q;
+};
+window.domURL=domURL;
+}
+
+{const old=typeof domMapURL==='function'?domMapURL:null;
+domMapURL=function(town){
+  if(A&&(A.ltype==='house'||A.ltype==='room'))return old?old.apply(this,arguments):'';
+  const u=domURL(town);
+  return u.replace('/search?','/search/on-map?');
+};
+window.domMapURL=domMapURL;
+}
+
+if(typeof mapOf==='object'&&mapOf){
+  const prev=mapOf.dom;
+  mapOf.dom=function(u){
+    if(u&&u.indexOf('/komnaty/')>=0)return typeof domRoomURL==='function'?domRoomURL(1):(prev?prev(u):u);
+    if(u&&u.indexOf('/search?')>=0)return u.replace('/search?','/search/on-map?');
+    if(u&&u.indexOf('/search/on-map')>=0)return u;
+    return prev?prev(u):(typeof domMapURL==='function'?domMapURL():u);
+  };
+}
+
+{const old=typeof plinks==='function'?plinks:null;
+if(old)plinks=function(label,town){
+  const c=cianURL(town),a=avitoURL(town);
+  return '<div class="f"><div class="lbl">'+label+'</div>\n '+
+    prow('Смотреть на Циане',c,'cian',1)+
+    (a?prow('на Авито',a,'avito'):'<div class="hint" style="margin-bottom:5px">Авито: выберите город на сайте</div>')+
+    prow('на Домклике',domURL(town),'dom')+'</div>';
+}}
+
+function p56dcFloorQ(u){
+  if(!u||u.indexOf('domclick.ru')<0)return u;
+  if(p56has('nf1')){
+    if(u.indexOf('floor_not_first=')<0)u+=(u.indexOf('?')>=0?'&':'?')+'floor_not_first=1';
+    if(u.indexOf('floor__gte=')<0)u+=(u.indexOf('?')>=0?'&':'?')+'floor__gte=2';
+  }
+  if(p56has('ntop')){
+    if(u.indexOf('floor_not_last=')<0)u+=(u.indexOf('?')>=0?'&':'?')+'floor_not_last=1';
+  }else if(p56has('top')){
+    if(u.indexOf('floor_last=')<0)u+=(u.indexOf('?')>=0?'&':'?')+'floor_last=1';
+  }
+  return u;
+}
+
+{const rl=regLinks;regLinks=function(o){
+  let h=rl(o);
+  if(o&&(o.typ==='house'||o.typ==='room'))return h;
+  if(p56has('nf1')){
+    h=h.replace(/(https:\/\/(?:www\.)?cian\.ru\/cat\.php\?[^"'<\s]+)/g,function(u){
+      return u.indexOf('is_first_floor=')<0?u+'&is_first_floor=0':u;
+    });
+  }
+  if(p56has('ntop')){
+    h=h.replace(/(https:\/\/(?:www\.)?cian\.ru\/cat\.php\?[^"'<\s]+)/g,function(u){
+      return u.indexOf('is_last_floor=')<0?u+'&is_last_floor=0':u;
+    });
+  }else if(p56has('top')){
+    h=h.replace(/(https:\/\/(?:www\.)?cian\.ru\/cat\.php\?[^"'<\s]+)/g,function(u){
+      return u.indexOf('is_last_floor=')<0?u+'&is_last_floor=1':u;
+    });
+  }
+  h=h.replace(/(https:\/\/(?:[a-z0-9.-]+\.)?domclick\.ru\/[^"'<\s]+)/g,p56dcFloorQ);
+  return h;
+}}
+
+function p56floorLabel(){
+  const L=[];
+  if(p56has('nf1'))L.push('не первый этаж');
+  if(p56has('ntop'))L.push('не последний этаж');
+  if(p56has('top'))L.push('последний этаж');
+  return L.join(', ');
+}
+function p56floorChips(){
+  if(A&&A.ltype==='house')return '';
+  const ch=typeof chips==='function'?chips('need',[['nf1','Не первый этаж'],['ntop','Не последний этаж'],['top','Последний этаж']],1):'';
+  if(!ch)return '';
+  return '<div class="f p56-floor"><div class="lbl">Этаж</div>'+ch+'</div>';
+}
+
+{const lv=SCR.live&&SCR.live.b;if(lv){SCR.live.b=function(){
+  p56syncNeed();
+  let h=lv.apply(this,arguments);
+  const fl=p56floorLabel();
+  if(fl){
+    if(h.indexOf('class="p48-sum"')>=0)
+      h=h.replace(/<div class="p48-sum"><b>([^<]*)<\/b> · /,'<div class="p48-sum"><b>$1 · '+fl+'</b> · ');
+    else
+      h='<div class="f p48-lock"><div class="lbl">Что ищете</div><div class="p48-sum"><b>'+fl+'</b> · <a href="#" class="gld" onclick="go(\'s0a\');return false">изменить</a></div></div>'+h;
+  }
+  const chip=p56floorChips();
+  if(chip){
+    const at=h.indexOf('<div class="f"><div class="lbl">Цена');
+    if(at>=0)h=h.slice(0,at)+chip+h.slice(at);
+    else{
+      const a2=h.indexOf('<div class="f"><div class="lbl">Общая площадь');
+      if(a2>=0){
+        const end=h.indexOf('</div></div>',a2);
+        const ins=end>=0?end+12:a2;
+        h=h.slice(0,ins)+chip+h.slice(ins);
+      }else h+=chip;
+    }
+  }
+  return h;
+}}}
+
+{const lk=SCR.links&&SCR.links.b;if(lk){SCR.links.b=function(){
+  let h=lk.apply(this,arguments);
+  h=h.replace('Авито — тип, комнаты, цена, площадь, район','Авито — тип, комнаты, цена, площадь, район, этаж (не первый)');
+  h=h.replace('Циан — тип, комнаты, цена, площадь, районы','Циан — тип, комнаты, цена, площадь, районы, этаж');
+  h=h.replace('Домклик — Санкт-Петербург, тип, комнаты, цена, площадь, этаж; районы задайте на сайте',
+              'Домклик — тип, комнаты, цена, площадь, этаж, населённый пункт; районы Санкт-Петербурга задайте на сайте');
+  h=h.replace('Домклик — Санкт-Петербург, тип, комнаты, цена, площадь; районы задайте на сайте',
+              'Домклик — тип, комнаты, цена, площадь, этаж, населённый пункт; районы Санкт-Петербурга задайте на сайте');
+  h=h.replace('Домклик — Санкт-Петербург, тип, комнаты, цена, площадь',
+              'Домклик — тип, комнаты, цена, площадь, этаж, населённый пункт');
+  return h;
+}}}
+
+window.p56need=p56need;window.p56has=p56has;window.p56avFloorPairs=p56avFloorPairs;
+window.p56dcAid=p56dcAid;
 // ===== n29 END
 
 // ===== opros 23.11.2026 BEGIN
