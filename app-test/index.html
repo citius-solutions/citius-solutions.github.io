@@ -2402,7 +2402,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 13:08';
+var APPV='02.12.2026 13:12';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -12206,8 +12206,18 @@ window.p56dcAid=p56dcAid;
   }
 
   function p57axis(lo,hi,mkt,own){
-    const vals=[lo,hi,mkt,own].filter(function(v){return +v>0}).map(Number);
-    if(!vals.length)return {min:0,max:1,pct:function(){return 0}};
+    // Шкала от рыночного коридора, без своей цены: иначе после отпускания
+    // ручки границы сдвигаются и маркер визуально «отпрыгивает» назад.
+    const vals=[lo,hi,mkt].filter(function(v){return +v>0}).map(Number);
+    if(!vals.length){
+      const o=+own||0;
+      if(o>0){
+        const pad=Math.max(o*0.15,5e5);
+        const min=Math.max(0,o-pad),max=o+pad,den=Math.max(max-min,1);
+        return {min:min,max:max,pct:function(v){return Math.max(0,Math.min(100,(Number(v)-min)/den*100))}};
+      }
+      return {min:0,max:1,pct:function(){return 0}};
+    }
     const lo0=Math.min.apply(null,vals),hi0=Math.max.apply(null,vals);
     const span=Math.max(hi0-lo0,hi0*0.08,1);
     const pad=Math.max(span*0.25,hi0*0.08,5e5);
@@ -13897,16 +13907,32 @@ function p61write(j,val){
   return val;
 }
 
+function p61makeAx(min,max){
+  min=+min||0;max=+max||1;
+  if(!(max>min))max=min+1;
+  const den=max-min;
+  return {min:min,max:max,pct:function(v){return Math.max(0,Math.min(100,(Number(v)-min)/den*100))}};
+}
 function p61axisOf(el){
   if(el&&el._p61ax)return el._p61ax;
-  const lo=+el.dataset.lo||0,hi=+el.dataset.hi||0,mkt=+el.dataset.mkt||0,own=+el.dataset.own||0;
-  if(typeof p57axis==='function')return p57axis(lo,hi,mkt,own);
-  const vals=[lo,hi,mkt,own].filter(function(v){return +v>0});
-  const lo0=vals.length?Math.min.apply(null,vals):0;
-  const hi0=vals.length?Math.max.apply(null,vals):1;
-  const pad=Math.max((hi0-lo0)*0.25,hi0*0.08,5e5);
-  const min=Math.max(0,lo0-pad),max=hi0+pad,den=Math.max(max-min,1);
-  return {min:min,max:max,pct:function(v){return Math.max(0,Math.min(100,(Number(v)-min)/den*100))}};
+  if(el&&el.dataset&&el.dataset.amin&&el.dataset.amax){
+    return p61makeAx(el.dataset.amin,el.dataset.amax);
+  }
+  const lo=+((el&&el.dataset&&el.dataset.lo)||0);
+  const hi=+((el&&el.dataset&&el.dataset.hi)||0);
+  const mkt=+((el&&el.dataset&&el.dataset.mkt)||0);
+  // своя цена в границы не входит — шкала не едет под пальцем и после отпускания
+  let ax;
+  if(typeof p57axis==='function')ax=p57axis(lo,hi,mkt,0);
+  else{
+    const vals=[lo,hi,mkt].filter(function(v){return +v>0});
+    const lo0=vals.length?Math.min.apply(null,vals):0;
+    const hi0=vals.length?Math.max.apply(null,vals):1;
+    const pad=Math.max((hi0-lo0)*0.25,hi0*0.08,5e5);
+    ax=p61makeAx(Math.max(0,lo0-pad),hi0+pad);
+  }
+  if(el&&el.dataset){el.dataset.amin=String(ax.min);el.dataset.amax=String(ax.max)}
+  return ax;
 }
 function p61valFromX(el,clientX){
   const track=el.querySelector('.ch57-track')||el;
@@ -14019,13 +14045,34 @@ function p61layout(el,own){
   p61setInputs(own);
 }
 
+function p61syncNotes(own){
+  try{
+    const j=p61j();
+    let e={};
+    try{e=(typeof vEst==='function'?vEst(j):{})||{}}catch(x){}
+    e=Object.assign({},e,{own:own});
+    if(typeof overNote==='function'&&e.mkt){
+      const html=overNote(e);
+      const box=document.querySelector('#body .vown');
+      if(box){
+        [...box.querySelectorAll('.note,.hint')].forEach(function(n){
+          const t=n.textContent||'';
+          if(/рынк/i.test(t)||/^Ваша цена/.test(t))n.remove();
+        });
+        if(html)box.insertAdjacentHTML('beforeend',html);
+      }
+    }
+  }catch(e){}
+}
 function p61apply(el,val,end){
   const j=p61j();
   val=p61write(j,val);
   p61layout(el,val);
   if(end){
+    try{p61syncNotes(val)}catch(e){}
     try{if(typeof saveSt==='function')saveSt()}catch(e){}
-    try{if(typeof show==='function')show(cur,true)}catch(e){}
+    // не вызываем show(): перерисовка шкалы со сдвигом границ
+    // возвращала ручку на старое место, хотя числа уже новые
   }
 }
 
@@ -14056,7 +14103,7 @@ function p61onUp(ev){
   const el=drag.el;
   drag=null;
   el.classList.remove('is-drag');
-  el._p61ax=null;
+  // границы шкалы оставляем замороженными — ручка остаётся там, где отпустили
   const val=p61n(el.dataset.own);
   p61apply(el,val,true);
 }
@@ -14102,7 +14149,15 @@ function p61enhance(root){
       sl.setAttribute('aria-label','Ваша желаемая цена');
       axis.appendChild(sl);
     }
-    const own=+el.dataset.own||0;
+    p61axisOf(el);
+    let own=+el.dataset.own||0;
+    try{
+      const live=(typeof vOwnP==='function'?vOwnP(p61j()):0)||p61n(typeof A==='object'&&A&&A.myp);
+      if(live>0)own=live;
+    }catch(e){}
+    if(own>0&&String(own)!==String(el.dataset.own||'')){
+      try{p61layout(el,own)}catch(e){}
+    }
     const ax=p61axisOf(el);
     sl.setAttribute('aria-valuemin',String(Math.round(ax.min)));
     sl.setAttribute('aria-valuemax',String(Math.round(ax.max)));
