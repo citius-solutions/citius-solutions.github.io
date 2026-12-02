@@ -2406,7 +2406,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 17:08';
+var APPV='02.12.2026 17:25';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -14747,6 +14747,401 @@ try{
 }catch(e){}
 try{p65clean(document.getElementById('body'))}catch(e){}
 window.p65clean=p65clean;
+})();
+// p66 (2.12): на старте «Продать и купить другое» цена покупки и «Ищу от / до» необязательны;
+// после оценки пустую цену подставляем по vEst.mkt (свою правку не перезаписываем);
+// ссылки «Добавить ещё объект» — как до 8b9e6b4 (после своей секции; e373ef8 оставил их под подсказкой диапазона);
+// шапка 360–430px портрет: значки не наезжают на заголовок, без вертикальных букв и без правки планшета.
+(function(){
+if(window.__p66)return;window.__p66=1;
+
+try{
+  if(!document.getElementById('n29-p66-css')){
+    const st=document.createElement('style');st.id='n29-p66-css';
+    st.textContent=
+      '.p66-suggest{display:block;width:100%;flex:1 1 100%;box-sizing:border-box;font-size:12.5px;line-height:1.4;margin-top:6px;opacity:.88}'+
+      '#body>.c19-add,#c19-main>.c19-add{display:inline-block;margin:10px 0 8px}'+
+      '@media (orientation:portrait) and (max-width:599px){'+
+        '#phone:not(:has(#helloov)):not(:has(#hellocover))>.top:has(#loginbtn){padding-right:176px}'+
+        '#phone:not(:has(#helloov)):not(:has(#hellocover))>.top:has(#aibtn):not(:has(#loginbtn)){padding-right:100px}'+
+      '}'+
+      '@media (orientation:portrait) and (max-width:430px){'+
+        '#phone:not(:has(#helloov)):not(:has(#hellocover))>.top .brand{'+
+          'letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+        '#loginbtn{padding:0 9px;font-size:12.5px}'+
+      '}';
+    document.documentElement.appendChild(st);
+  }
+}catch(e){}
+
+function p66n(v){
+  const n=parseInt(String(v==null?'':v).replace(/\D/g,''),10);
+  return n>0?n:0;
+}
+let p66want='';
+function p66start(){
+  try{
+    const c=p66want||(typeof cur==='string'?cur:'');
+    return typeof c==='string'&&/^s0/.test(c);
+  }catch(e){return false}
+}
+function p66buyVal(j){
+  j=j||0;
+  try{if(typeof bGet==='function'){const v=p66n(bGet(j,'bbud'));if(v>0)return v}}catch(e){}
+  return p66n(A&&A.bbud);
+}
+function p66mkt(){
+  try{
+    if(typeof priceEst==='function'){
+      const pe=priceEst();
+      if(pe&&+pe.mkt>0)return +pe.mkt;
+    }
+  }catch(e){}
+  try{
+    if(typeof vEst==='function'){
+      const n=typeof vN==='function'?vN():1;
+      let s=0,ok=0;
+      for(let j=0;j<n;j++){
+        const e=vEst(j)||{};
+        if(+e.mkt>0){s+=+e.mkt;ok++}
+      }
+      if(ok&&s>0)return s;
+    }
+  }catch(e){}
+  return 0;
+}
+
+function p66maybeAutoBuy(){
+  if(!(typeof A!=='undefined'&&A&&A.goal==='alt'))return;
+  if(A.p66buyUser)return;
+  if(p66buyVal(0)>0)return;
+  const m=p66mkt();
+  if(!(m>0))return;
+  const v=String(Math.round(m));
+  try{
+    if(typeof bSet==='function')bSet(0,'bbud',v);
+    else A.bbud=v;
+  }catch(e){A.bbud=v}
+  A.p66buyAuto=1;
+  try{if(typeof saveSt==='function')saveSt()}catch(e){}
+}
+
+if(typeof p46setPrice==='function'){
+  const _p46set=p46setPrice;
+  p46setPrice=function(j,v){
+    try{
+      if(typeof A!=='undefined'&&A){
+        A.p66buyUser=1;
+        A.p66buyAuto=0;
+      }
+    }catch(e){}
+    return _p46set.apply(this,arguments);
+  };
+  try{window.p46setPrice=p46setPrice}catch(e){}
+}
+
+if(typeof p46priceHtml==='function'){
+  const _p46h=p46priceHtml;
+  p46priceHtml=function(j){
+    let h=_p46h.apply(this,arguments);
+    try{
+      if(typeof A!=='undefined'&&A&&A.goal==='alt'&&p66start()&&!(p66buyVal(j||0)>0)){
+        h=h.replace(/>Цена покупки, ₽/g,'>Цена покупки, ₽ · можно позже');
+        h=h.replace(/aria-label="Цена покупки, ₽/g,'aria-label="Цена покупки, ₽ · можно позже');
+        h=h.replace(
+          '<div class="p46-phint">Можно меньше суммы продажи — разница будет вашей.</div>',
+          '<div class="p46-phint">Можно пропустить — подскажем после оценки вашей квартиры. Если меньше суммы продажи, разница будет вашей.</div>'
+        );
+      }
+    }catch(e){}
+    return h;
+  };
+  try{window.p46priceHtml=p46priceHtml}catch(e){}
+}
+
+if(typeof p60seekHtml==='function'){
+  const _sk=p60seekHtml;
+  p60seekHtml=function(j){
+    try{
+      const has=p66buyVal(j)||(typeof p60buyPrice==='function'&&p60buyPrice(j));
+      if(!has){
+        return '<div class="p60-seek">'+
+          '<div class="p46-plbl">Ищу от / до, ₽</div>'+
+          '<div class="row">'+
+          '<input inputmode="numeric" aria-label="Ищу от, ₽" placeholder="от" value="" oninput="p60setSeek('+(j||0)+',\'pmin\',this.value)">'+
+          '<input inputmode="numeric" aria-label="Ищу до, ₽" placeholder="до" value="" oninput="p60setSeek('+(j||0)+',\'pmax\',this.value)">'+
+          '</div>'+
+          '<div class="p60-note">Посчитаем после оценки.</div></div>';
+      }
+    }catch(e){}
+    return _sk.apply(this,arguments);
+  };
+  try{window.p60seekHtml=p60seekHtml}catch(e){}
+}
+
+if(typeof p60range==='function'){
+  const _rg=p60range;
+  p60range=function(j,b){
+    try{
+      if(!(p66buyVal(j)||(typeof p60buyPrice==='function'&&p60buyPrice(j))||p66n(b))){
+        const man=typeof p60manRange==='function'?p60manRange(j):null;
+        if(man)return man;
+        return [0,0];
+      }
+    }catch(e){}
+    return _rg.apply(this,arguments);
+  };
+  try{window.p60range=p60range}catch(e){}
+}
+
+if(typeof p58priceBlock==='function'){
+  const _pb=p58priceBlock;
+  p58priceBlock=function(j){
+    let h=_pb.apply(this,arguments);
+    try{
+      if(!(p66buyVal(j)||(typeof p60buyPrice==='function'&&p60buyPrice(j)))){
+        h=h.replace(/От — по цене метра[\s\S]*?Обычный торг — 3–5 % от цены объявления\.?/g,'Посчитаем после оценки.');
+        h=h.replace(/От — по цене метра[\s\S]*?<\/div>/,'Посчитаем после оценки.</div>');
+      }
+    }catch(e){}
+    return h;
+  };
+  try{window.p58priceBlock=p58priceBlock}catch(e){}
+}
+
+if(typeof qs==='function'){
+  const _qs=qs;
+  qs=function(p){
+    try{
+      p=(p||[]).filter(function(kv){
+        const v=kv&&kv[1];
+        return v===v&&v!=='NaN'&&String(v).toLowerCase()!=='nan';
+      });
+    }catch(e){}
+    return _qs.call(this,p);
+  };
+}
+
+function p66lab(el){
+  if(!el)return '';
+  const l=el.querySelector&&el.querySelector('.lbl,.p46-plbl,.c19-sh,.secp');
+  const raw=(l&&l.textContent)||el.textContent||'';
+  return raw.replace(/\s+/g,' ').trim();
+}
+function p66isSaleAdd(el){
+  return /объект продажи/i.test((el&&el.textContent)||'');
+}
+function p66isBuyAdd(el){
+  return /объект покупки/i.test((el&&el.textContent)||'');
+}
+function p66takeMore(btn){
+  const n=btn&&btn.nextElementSibling;
+  if(n&&n.classList&&n.classList.contains('c19-more'))return n;
+  const p=btn&&btn.parentElement;
+  if(p&&!p.classList.contains('c19-add')){
+    const m=p.querySelector(':scope > .c19-more');
+    if(m)return m;
+  }
+  return null;
+}
+function p66placeAfter(node,btn){
+  if(!node||!btn||!node.parentNode)return;
+  const more=p66takeMore(btn);
+  const par=node.parentNode;
+  par.insertBefore(btn,node.nextSibling);
+  if(more)par.insertBefore(more,btn.nextSibling);
+}
+function p66lastSale(root){
+  const kids=[].slice.call(root.children);
+  let last=null;
+  for(let i=0;i<kids.length;i++){
+    const el=kids[i];
+    const t=p66lab(el);
+    if(el.classList&&(el.classList.contains('c19-add')||el.classList.contains('c19-more')))continue;
+    if(/Что покупаете|Что ищете|Где ищете/.test(t)||(el.classList&&(el.classList.contains('bcard')||el.classList.contains('secp')||el.classList.contains('legalnote')||el.classList.contains('agx'))))
+      break;
+    if(el.classList&&(el.classList.contains('f')||el.classList.contains('c19-step')||el.classList.contains('c19-card')))
+      last=el;
+  }
+  return last;
+}
+function p66lastBuy(root){
+  const kids=[].slice.call(root.children);
+  let seen=false,last=null;
+  for(let i=0;i<kids.length;i++){
+    const el=kids[i];
+    const t=p66lab(el);
+    if(el.classList&&(el.classList.contains('c19-add')||el.classList.contains('c19-more')))continue;
+    if(/Что покупаете|Что ищете|Где ищете/.test(t)||(el.classList&&el.classList.contains('bcard'))||(el.classList&&el.classList.contains('secp')&&/покупаете/.test(t)))
+      seen=true;
+    if(!seen)continue;
+    if(/Когда хотите|Как будете платить|Как будете действовать/.test(t)&&!/покупаете|ищете/.test(t))
+      break;
+    if(el.classList&&(el.classList.contains('f')||el.classList.contains('c19-step')||el.classList.contains('c19-card')||el.classList.contains('bcard')))
+      last=el;
+  }
+  return last;
+}
+function p66placeAdds(){
+  const root=document.getElementById('c19-main')||document.getElementById('body');
+  if(!root)return;
+  const adds=[].slice.call(root.querySelectorAll('.c19-add'));
+  if(!adds.length)return;
+  const saleHost=p66lastSale(root);
+  const buyHost=p66lastBuy(root);
+  adds.filter(p66isSaleAdd).forEach(function(btn){if(saleHost)p66placeAfter(saleHost,btn)});
+  adds.filter(p66isBuyAdd).forEach(function(btn){if(buyHost)p66placeAfter(buyHost,btn)});
+  [saleHost,buyHost].forEach(function(card){
+    if(!card)return;
+    const hide=card.classList.contains('c19-hide');
+    let n=card.nextElementSibling;
+    while(n&&n.classList&&(n.classList.contains('c19-add')||n.classList.contains('c19-more'))){
+      n.classList.toggle('c19-hide',!!hide);
+      n=n.nextElementSibling;
+    }
+  });
+}
+
+function p66onObjects(){
+  try{if(typeof cur==='string'&&/^(s6|live)$/.test(cur))return true}catch(e){}
+  const tb=document.getElementById('tb-live');
+  if(tb&&(tb.classList.contains('on')||tb.classList.contains('act')))return true;
+  const h1=document.querySelector('.top h1');
+  const t=(h1&&h1.textContent)||'';
+  return /Объект|Подбор и покупка/.test(t);
+}
+function p66placeSuggest(){
+  if(!(typeof A!=='undefined'&&A&&A.p66buyAuto))return;
+  if(!p66onObjects())return;
+  const root=document.getElementById('body');
+  if(!root)return;
+  if(root.querySelector('.p66-suggest'))return;
+  const hosts=root.querySelectorAll('.p46-price, .p60-seek, .p58-price');
+  let host=hosts[hosts.length-1]||null;
+  if(!host){
+    const labs=[].slice.call(root.querySelectorAll('.lbl,.p46-plbl'));
+    const lab=labs.find(function(el){return /Ищу от\s*\/\s*до|Цена покупки/.test(el.textContent||'')});
+    host=lab&&(lab.closest('.f,.c19-card,.card,.p60-seek,.p46-price')||lab.parentElement);
+  }
+  if(!host)return;
+  const n=document.createElement('div');
+  n.className='p66-suggest';
+  n.textContent='Подставили оценку вашей квартиры — можно изменить.';
+  host.appendChild(n);
+}
+
+function p66fixCopy(){
+  const empty=!(p66buyVal(0)>0);
+  try{
+    if(typeof A!=='undefined'&&A&&A.goal==='alt'&&p66start()&&empty){
+      document.querySelectorAll('.p46-price .p46-plbl').forEach(function(el){
+        const t=el.textContent||'';
+        if(/Цена покупки/.test(t)&&!/можно позже/.test(t))
+          el.textContent=t.replace('Цена покупки, ₽','Цена покупки, ₽ · можно позже');
+      });
+      document.querySelectorAll('.p46-phint').forEach(function(el){
+        const t=el.textContent||'';
+        if(/пропустить/.test(t))return;
+        if(/Можно меньше суммы продажи/.test(t))
+          el.textContent='Можно пропустить — подскажем после оценки вашей квартиры. Если меньше суммы продажи, разница будет вашей.';
+      });
+      document.querySelectorAll('input[aria-label^="Цена покупки"]').forEach(function(el){
+        const a=el.getAttribute('aria-label')||'';
+        if(!/можно позже/.test(a))el.setAttribute('aria-label',a.replace('Цена покупки, ₽','Цена покупки, ₽ · можно позже'));
+      });
+    }
+  }catch(e){}
+  if(empty){
+    document.querySelectorAll('.p60-note').forEach(function(el){
+      const t=el.textContent||'';
+      if(/От — по цене метра|Обычный торг/.test(t))el.textContent='Посчитаем после оценки.';
+    });
+    document.querySelectorAll('.p60-over').forEach(function(el){el.remove()});
+  }
+}
+
+function p66visible(el){
+  if(!el)return false;
+  const cs=getComputedStyle(el);
+  if(cs.display==='none'||cs.visibility==='hidden')return false;
+  const r=el.getBoundingClientRect();
+  return r.width>0&&r.height>0;
+}
+function p66phoneW(){
+  const ph=document.getElementById('phone');
+  if(ph)return ph.getBoundingClientRect().width;
+  return window.innerWidth||0;
+}
+function p66padHeader(){
+  const t=document.querySelector('#phone>.top, .top');
+  if(!t)return;
+  const w=p66phoneW();
+  const portrait=(window.matchMedia&&matchMedia('(orientation: portrait)').matches)||(window.innerHeight>=window.innerWidth);
+  if(!(portrait&&w&&w<600))return;
+  let left=Infinity;
+  ['loginbtn','aibtn','thbtn'].forEach(function(id){
+    const el=document.getElementById(id);
+    if(!p66visible(el))return;
+    const r=el.getBoundingClientRect();
+    if(r.left<left)left=r.left;
+  });
+  if(!isFinite(left))return;
+  const tr=t.getBoundingClientRect();
+  const need=Math.ceil(tr.right-left+12);
+  const login=document.getElementById('loginbtn');
+  const min=p66visible(login)?176:100;
+  const pad=Math.max(min,need);
+  t.style.setProperty('padding-right',pad+'px','important');
+}
+
+if(typeof auBtnPlace==='function'){
+  const _pl=auBtnPlace;
+  auBtnPlace=function(){
+    const r=_pl.apply(this,arguments);
+    try{p66padHeader()}catch(e){}
+    return r;
+  };
+}
+if(typeof aiPadHeader==='function'){
+  const _ai=aiPadHeader;
+  aiPadHeader=function(){
+    const r=_ai.apply(this,arguments);
+    try{p66padHeader()}catch(e){}
+    return r;
+  };
+}
+
+function p66afterShow(){
+  p66fixCopy();
+  p66placeAdds();
+  p66placeSuggest();
+  p66padHeader();
+}
+
+if(typeof show==='function'){
+  const _show=show;
+  show=function(id,skip){
+    p66want=id||(typeof cur==='string'?cur:'');
+    try{p66maybeAutoBuy()}catch(e){}
+    const r=_show.apply(this,arguments);
+    try{p66afterShow()}catch(e){}
+    return r;
+  };
+}
+
+try{
+  window.addEventListener('resize',function(){try{p66padHeader()}catch(e){}});
+  const body=document.getElementById('body');
+  if(body&&!body.__p66ev){
+    const ev=function(){try{p66placeAdds()}catch(e){}};
+    body.addEventListener('input',function(){setTimeout(ev,0)});
+    body.addEventListener('change',function(){setTimeout(ev,0)});
+    body.addEventListener('click',function(){setTimeout(ev,0)});
+    body.__p66ev=1;
+  }
+}catch(e){}
+
+try{p66afterShow()}catch(e){}
 })();
 // ===== n29 END
 
