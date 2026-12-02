@@ -2406,7 +2406,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 20:43';
+var APPV='02.12.2026 20:58';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -16145,6 +16145,97 @@ try{
     +'</style>');
 }catch(e){}
 try{p69afterShow()}catch(e){}
+})();
+// p70: убрать зарплату из вычета при покупке; НДФЛ необязателен;
+// убрать пустоту в карточке «Вернут всего» и между подписью и полем «Другие доходы за год»
+(function(){
+function p70yrsWord(n){
+  return n===1?'год':n<5?'года':'лет';
+}
+function p70dedHtml(){
+  const T=FEES.tax,r=T.r1/100;
+  const pr=num(A.dc_price),it=num(A.dc_int),used=num(A.dc_used),nd=num(A.dc_ndfl);
+  const rest=Math.max(0,T.buyDed-used),b1=Math.min(pr,rest),b2=A.dc_intu==='y'?0:Math.min(it,T.intDed),r1=Math.round(b1*r),r2=Math.round(b2*r),tot=r1+r2;
+  const ny=nd||0,yrs=tot&&ny?Math.ceil(tot/ny):0;
+  const when=nd
+    ?('<b>Примерно за '+yrs+' '+p70yrsWord(yrs)+'</b> <span class="hint">— если НДФЛ за год около '+fmt(ny)+'. За год вернут не больше уплаченного НДФЛ, остаток переносится на следующие годы'+law('п. 9 ст. 220 НК')+'.</span>')
+    :'<div class="p70-dcndfl">Возвращают из уплаченного НДФЛ, остаток переносится на следующие годы</div>';
+  const res=pr||it?('<div class="card dcres"><b>Вернут всего: '+(fmt(tot)||'0 ₽')+'</b>'
+    +'<div class="hint">С покупки: '+(r1?fmt(r1)+' — '+T.r1+'\u00a0% от '+sp(b1)+'\u00a0₽':'0 ₽')+(pr>rest?' (лимит '+sp(rest)+'\u00a0₽'+(used?' с учётом уже полученного':'')+')':'')+'</div>'
+    +'<div class="hint">С процентов по ипотеке: '+(A.dc_intu==='y'?'0 ₽ — вычет по процентам дают только один раз':r2?fmt(r2)+' — '+T.r1+'\u00a0% от '+sp(b2)+'\u00a0₽'+(it>T.intDed?' (лимит '+sp(T.intDed)+'\u00a0₽)':''):'0 ₽')+'</div>'
+    +when+'</div>'):'';
+  return '<div class="f dcalc"><div class="lbl">Посчитаю сам · калькулятор вычета</div><div class="hint">Как у ДОМ.РФ: по ставке '+T.r1+'\u00a0%. Работает без интернета, ничего не отправляется.</div>'
+    +dcInp('dc_price','Цена покупки жилья, ₽','например, 6 000 000')+'<div class="hint">Вычет — не больше чем с '+mln(T.buyDed)+'\u00a0₽: до '+sp(T.buyDed*r)+'\u00a0₽'+law('пп. 1 п. 3 ст. 220 НК')+'. Часть, оплаченную маткапиталом или господдержкой, не считают.</div>'
+    +dcInp('dc_int','Проценты по ипотеке за весь срок, ₽','если ипотека')+'<div class="hint">Не больше чем с '+mln(T.intDed)+'\u00a0₽: до '+sp(T.intDed*r)+'\u00a0₽'+law('п. 4 ст. 220 НК')+'. Возвращают по мере уплаты процентов — за годы, когда вы их платили.</div>'
+    +dcInp('dc_used','Вычет на покупку уже получали — с какой суммы, ₽','если не получали — пусто')+'<div class="hint">Остаток до '+mln(T.buyDed)+'\u00a0₽ можно получить с этой покупки. Если вычет получали за покупку до 2014 года, второй раз его не дают — проверьте на ДОМ.РФ.</div>'
+    +'<div class="lbl" style="margin-top:6px">Вычет по процентам по ипотеке уже получали?</div>'+chips('dc_intu',[['n','Нет'],['y','Да']])
+    +dcInp('dc_ndfl','НДФЛ за год из справки о доходах, ₽ · можно не заполнять','если знаете — точнее')
+    +res+'<div class="hint" style="margin-top:6px;font-size:11px">Ориентир, не решение налоговой. <a href="'+DOMRF_DED+'" target="_blank" rel="noopener">Проверить на ДОМ.РФ</a></div></div>';
+}
+function p70wrapDedCalc(){
+  if(typeof dedCalc!=='function'||dedCalc.__p70)return;
+  const _dc=dedCalc;
+  dedCalc=function(){
+    try{return p70dedHtml()}catch(e){return _dc.apply(this,arguments)}
+  };
+  dedCalc.__p70=1;
+  try{window.dedCalc=dedCalc}catch(e){}
+}
+function p70cleanDcres(){
+  const root=document.getElementById('body');
+  if(!root)return;
+  root.querySelectorAll('.card.dcres').forEach(function(card){
+    [].slice.call(card.childNodes).forEach(function(n){
+      if(n.nodeName==='BR'||(n.nodeType===3&&!String(n.textContent).trim()))n.parentNode.removeChild(n);
+    });
+  });
+}
+function p70fixOtherIncome(){
+  const root=document.getElementById('body');
+  if(!root)return;
+  root.querySelectorAll('.p68-taxyear').forEach(function(box){
+    const lbl=[].slice.call(box.querySelectorAll('.lbl')).filter(function(l){
+      return /Другие доходы за год/.test(l.textContent||'');
+    })[0];
+    if(!lbl)return;
+    const inp=box.querySelector('input[aria-label="Другие доходы за год"]');
+    if(!inp)return;
+    const head=lbl.closest('.c21-qhead')||lbl;
+    if(inp.previousElementSibling!==head){
+      if(head.parentNode)head.parentNode.insertBefore(inp,head.nextSibling);
+    }
+    try{lbl.style.marginBottom='0'}catch(e){}
+  });
+}
+function p70afterShow(){
+  try{if(typeof A==='object'&&A)A.dc_sal=''}catch(e){}
+  p70cleanDcres();
+  p70fixOtherIncome();
+}
+function p70hookShow(){
+  p70wrapDedCalc();
+  if(typeof show!=='function'||show.__p70)return;
+  const _show=show;
+  show=function(){
+    const r=_show.apply(this,arguments);
+    try{p70afterShow()}catch(e){}
+    return r;
+  };
+  show.__p70=1;
+  try{window.show=show}catch(e){}
+}
+p70hookShow();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',p70hookShow);
+else p70hookShow();
+setTimeout(p70hookShow,0);
+try{
+  document.head.insertAdjacentHTML('beforeend','<style>'
+    +'#body .p68-taxyear details.c21-panel:not([open]),'
+    +'#body .card.dcres details.c21-panel:not([open]){display:none}'
+    +'.p70-dcndfl{margin:8px 0 0;font-size:13px;line-height:1.45}'
+    +'</style>');
+}catch(e){}
+try{p70afterShow()}catch(e){}
 })();
 // ===== n29 END
 
