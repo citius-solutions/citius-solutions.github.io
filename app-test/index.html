@@ -2406,7 +2406,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 21:51';
+var APPV='02.12.2026 21:57';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -16561,6 +16561,147 @@ try{
 }catch(e){}
 try{p72afterShow()}catch(e){}
 try{window.p72termText=p72termText}catch(e){}
+})();
+// p73: склонение дней и недель в диапазонах; итог «Срок до ключей» совпадает со списком «По этапам»
+(function(){
+function p73plw(n,one,few,many){
+  n=Math.abs(Math.round(+n||0));
+  const n10=n%10,n100=n%100;
+  if(n100>=11&&n100<=14)return many;
+  if(n10===1)return one;
+  if(n10>=2&&n10<=4)return few;
+  return many;
+}
+function p73unit(n,kind){
+  return kind==='w'?p73plw(n,'неделя','недели','недель'):p73plw(n,'день','дня','дней');
+}
+function p73rangeUnit(n,kind){
+  n=Math.abs(Math.round(+n||0));
+  const n10=n%10,n100=n%100;
+  if(n10===1&&n100!==11)return kind==='w'?'недель':'дней';
+  return p73unit(n,kind);
+}
+function p73spanW(a,b){
+  a=+a||0;b=+b||0;
+  const u=function(x){return x>=14||(x>=7&&x%7===0)?1:0};
+  const v=function(x){return u(x)?Math.round(x/7):x};
+  if(a===b){
+    const k=u(a)?'w':'d';
+    return v(a)+' '+p73unit(v(a),k);
+  }
+  if(u(a)===u(b)){
+    const k=u(b)?'w':'d';
+    return v(a)+'–'+v(b)+' '+p73rangeUnit(v(b),k);
+  }
+  const left=u(a)?v(a)+' '+p73unit(v(a),'w'):a+' '+p73unit(a,'d');
+  const right=u(b)?v(b)+' '+p73unit(v(b),'w'):b+' '+p73unit(b,'d');
+  return left+' – '+right;
+}
+function p73wrapSpan(){
+  if(typeof spanW!=='function'||spanW.__p73){
+    if(typeof spanW!=='function'){
+      try{spanW=p73spanW;spanW.__p73=1;window.spanW=spanW}catch(e){}
+    }
+    return;
+  }
+  spanW=function(a,b){return p73spanW(a,b)};
+  spanW.__p73=1;
+  try{window.spanW=spanW}catch(e){}
+}
+function p73wrapWordsDur(){
+  if(typeof wordsDur!=='function'||wordsDur.__p73)return;
+  wordsDur=function(h){
+    const D=function(n,u){return u==='нед'?+n*7:+n};
+    h=String(h||'');
+    h=h.replace(/(\d+) (дн|нед)\.\s?[–-]\s?(\d+) (дн|нед)\./g,function(m,a,u,b,v){return p73spanW(D(a,u),D(b,v))});
+    h=h.replace(/(\d+)[–-](\d+) (дн|нед)\./g,function(m,a,b,u){
+      return a+'–'+b+' '+p73rangeUnit(+b,u==='нед'?'w':'d');
+    });
+    const dw=typeof dW==='function'?dW:function(n){return n+' '+p73unit(n,'d')};
+    const nw=typeof nW==='function'?nW:function(n){return n+' '+p73unit(n,'w')};
+    return h.replace(/(\d+) дн\./g,function(m,a){return dw(+a)}).replace(/(\d+) нед\./g,function(m,a){return nw(+a)});
+  };
+  wordsDur.__p73=1;
+  try{window.wordsDur=wordsDur}catch(e){}
+}
+function p73overlap(){
+  try{
+    if(typeof A!=='object'||!A||A.goal!=='alt')return null;
+    if(typeof done==='undefined'||done.has(4)||done.has(6))return null;
+    const shown=(typeof STAGES!=='undefined'?STAGES:[]).filter(function(s){return s.show()&&(s.n===4||s.n===6)});
+    if(shown.length<2)return null;
+    const a=WK(4),b=WK(6);
+    if(!(a&&b&&a.d&&b.d))return null;
+    const omin=Math.min(+a.d[0]||0,+b.d[0]||0),omax=Math.min(+a.d[1]||0,+b.d[1]||0);
+    if(omin<=0&&omax<=0)return null;
+    const names=shown.map(function(s){return '«'+s.t+'»'}).join(' и ');
+    return {omin:omin,omax:omax,names:names,text:p73spanW(omin,omax)};
+  }catch(e){return null}
+}
+function p73wrapTotals(){
+  if(typeof workTotals!=='function'||workTotals.__p73)return;
+  const wt0=workTotals;
+  workTotals=function(){
+    const t=wt0.apply(this,arguments);
+    try{
+      const L=STAGES.filter(function(s){return s.show()&&!done.has(s.n)});
+      t.dmin=0;t.dmax=0;
+      L.forEach(function(s){
+        const w=WK(s.n);
+        if(w&&w.d){t.dmin+=+w.d[0]||0;t.dmax+=+w.d[1]||0}
+      });
+      const ov=p73overlap();
+      if(ov){t.dmin-=ov.omin;t.dmax-=ov.omax}
+      if(t.dmin<0)t.dmin=0;
+      if(t.dmax<0)t.dmax=0;
+    }catch(e){}
+    return t;
+  };
+  workTotals.__p73=1;
+  try{window.workTotals=workTotals}catch(e){}
+}
+function p73addOverlapLine(h){
+  const ov=p73overlap();
+  if(!ov||String(h||'').indexOf('p73-par')>=0)return h;
+  const line='<div class="sl p73-par"><span class="nm">Параллельно: '+ov.names+'</span><span class="mut" style="white-space:nowrap">−'+ov.text+'</span></div>';
+  const mark='По этапам: шаги';
+  const i=h.indexOf(mark);
+  if(i<0)return h;
+  const re=/<div class="sl(?:\s|")[^>]*>[\s\S]*?<\/div>/g;
+  let lastEnd=-1,m,section=h.slice(i);
+  while((m=re.exec(section))) lastEnd=i+m.index+m[0].length;
+  if(lastEnd<0)return h;
+  return h.slice(0,lastEnd)+line+h.slice(lastEnd);
+}
+function p73wrapWork(){
+  if(!(typeof SCR==='object'&&SCR.work&&typeof SCR.work.b==='function')||SCR.work.b.__p73)return;
+  const b0=SCR.work.b;
+  SCR.work.b=function(){
+    let h=b0.apply(this,arguments);
+    try{h=p73addOverlapLine(h)}catch(e){}
+    return h;
+  };
+  SCR.work.b.__p73=1;
+}
+function p73hookShow(){
+  p73wrapSpan();
+  p73wrapWordsDur();
+  p73wrapTotals();
+  p73wrapWork();
+  if(typeof show!=='function'||show.__p73)return;
+  const _show=show;
+  show=function(){
+    const r=_show.apply(this,arguments);
+    return r;
+  };
+  show.__p73=1;
+  try{window.show=show}catch(e){}
+}
+p73hookShow();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',p73hookShow);
+else p73hookShow();
+setTimeout(p73hookShow,0);
+try{window.p73spanW=p73spanW;window.p73rangeUnit=p73rangeUnit}catch(e){}
 })();
 // ===== n29 END
 
