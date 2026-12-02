@@ -226,9 +226,9 @@ const STAGES=[
  {n:1,t:'Оценка своего объекта',s:'аналоги, сделки, калькулятор',w:'≈1 нед.',show:sells,first:'s1a',help:['Эксперт по цене: проверить оценку','фикс.*']},
  {n:2,t:'Подготовка объекта',s:'порядок, ремонт, фото, документы',w:'1–3 нед.',show:sells,first:'s2a',help:['Фотограф / консультант по подготовке','фикс.*']},
  {n:3,t:'Объявление',s:'текст, площадки, публикация',w:'1–2 дня',show:sells,first:'s3a',help:['Проверка объявления специалистом','фикс.*']},
- {n:4,t:'Звонки и показы',s:'скрипт, фильтр, безопасность',w:'4–12 нед. ⚠',show:sells,first:'s4a',help:['Консультант по переговорам','фикс.*']},
+ {n:4,t:'Звонки и показы',s:'скрипт, фильтр, безопасность',w:'4–12 нед.',show:sells,first:'s4a',help:['Консультант по переговорам','фикс.*']},
  {n:5,t:'Торг и задаток',get s(){return kSell()?'извещения соседей, переговоры, соглашение':'переговоры, соглашение'},w:'≈1 нед.',show:sells,get first(){return kSell()?'km5':'s5'},help:['Юрист: соглашение о задатке','фикс.*']},
- {n:6,get t(){return nbMode()?'Покупка в строящемся доме':buyOnly()?(hBuy()?'Поиск дома, проверка, торг и задаток':'Поиск, выбор, торг и задаток'):'Покупка встречного объекта'},get s(){return nbMode()?'ЖК, застройщик, порядок сделок':hBuy()?'поиск, земля и границы, дом, коммуникации, торг, задаток':buyOnly()?'поиск, вопросы продавцу, торг, задаток':'поиск, просмотры, экспресс-проверка, торг, цепочка'},w:'4–8 нед. ⚠',show:buys,get first(){return kBuy()&&!buyOnly()?'km6':nbMode()?'nb1':'s6'},help:['Юрист: экспресс-проверка до задатка','фикс.*']},
+ {n:6,get t(){return nbMode()?'Покупка в строящемся доме':buyOnly()?(hBuy()?'Поиск дома, проверка, торг и задаток':'Поиск, выбор, торг и задаток'):'Покупка встречного объекта'},get s(){return nbMode()?'ЖК, застройщик, порядок сделок':hBuy()?'поиск, земля и границы, дом, коммуникации, торг, задаток':buyOnly()?'поиск, вопросы продавцу, торг, задаток':'поиск, просмотры, экспресс-проверка, торг, цепочка'},w:'4–8 нед.',show:buys,get first(){return kBuy()&&!buyOnly()?'km6':nbMode()?'nb1':'s6'},help:['Юрист: экспресс-проверка до задатка','фикс.*']},
  {n:7,t:'Ипотека, маткапитал, субсидии',s:'одобрение заранее, выбор банка',w:'1–2 нед.',show:()=>buys()&&(A.mort||A.msk),first:'s7',help:['Ипотечный брокер','фикс.*']},
  {n:8,t:'Полная проверка объекта',s:'ЕГРН, цепочка, ФССП, суды',w:'≈1 нед.',show:()=>buys()&&!nbMode(),first:'s8',help:['Юрист: заключение по проверке','фикс.*']},
  {n:9,t:'Договор и безопасный расчёт',get s(){return nbMode()?'продажа: ДКП и СБР · покупка: бронь, ДДУ, эскроу':'ДКП, СБР / аккредитив, нотариус'},w:'≈1 нед.',show:()=>true,get first(){return kMode()?'km9':nbMode()?'nb3':'s9'},help:['Сопровождение на сделке','фикс.*']},
@@ -270,18 +270,18 @@ SCR.s0c={st:0,t:'Самопроверка готовности',i:'Этап 0 ·
  ${sells()?taxHint(''):''}`,next:()=>'s0d'};
 SCR.s0d={st:0,t:'Ваш ориентир по срокам',i:'Этап 0 · Старт · 4/4',b:()=>{const L=STAGES.filter(s=>s.n>0&&s.show());
  const warn=[];if(sells()&&!A.ck.r3)warn.push('Доли детей / маткапитал → нужны опека и нотариус');{const O=sObjs(),mu=O.length>1;if(O.some(o=>o.omort))O.forEach((o,j)=>{if(o.omort==='y')warn.push('Ипотека или залог'+(mu?' · '+oRef(j):'')+' → согласие банка; остаток долга'+(num(o.odebt)?' '+mln(num(o.odebt)):'')+' гасится из денег покупателя при сделке')});else if(sells()&&!A.ck.r2)warn.push('Ипотека на квартире → согласование с банком');O.forEach((o,j)=>{if((o.oregx||[]).length&&o.oreg==='y')warn.push('Среди зарегистрированных'+(mu?' · '+oRef(j):'')+' дети или недееспособные → заранее решите, где их зарегистрируют; если они собственники — разрешение опеки')});}if(A.goal==='share'||sObjs().some(o=>o.otype==='shr'))warn.push('Сделка с долей → нотариус обязателен');if(sells()&&(isRoomS()&&!kAll()||sObjs().slice(1).some(o=>['room','shr'].includes(o.otype)&&o.same!=='y')))warn.push('Комната в коммуналке → соседям нужно дать месяц на ответ (право преимущественной покупки) — заложите в сроки');
- return `<div class="f"><div class="lbl">${plw(L.length,'этап','этапа','этапов')} · ориентир ${A.goal==='alt'?'3–6':'2–4'} мес. ⚠</div>${L.map(s=>`<div class="row" style="font-size:11.5px;margin:2px 0"><span style="flex:3">${dispNo(s.n)}. ${s.t}</span><span class="mut" style="flex:1;text-align:right">${s.w}</span></div>`).join('')}</div>
- ${warn.length?`<div class="note risk">${warn.join('<br>')}</div>`:''}<div class="hint">Сроки — ориентир; ⚠ требует проверки на реальных сделках.</div><div class="row"><button class="btn ghost" style="padding:7px;font-size:12px" onclick="go('live')">Объекты на площадках</button><button class="btn ghost" style="padding:7px;font-size:12px" onclick="go('work')">Сколько работы вас ждёт</button></div>`},next:()=>{done.add(0);return sells()?'path':'sum'}};
+ return `<div class="f"><div class="lbl">${plw(L.length,'этап','этапа','этапов')} · ориентир ${A.goal==='alt'?'3–6':'2–4'} мес.</div>${L.map(s=>`<div class="row" style="font-size:11.5px;margin:2px 0"><span style="flex:3">${dispNo(s.n)}. ${s.t}</span><span class="mut" style="flex:1;text-align:right">${s.w}</span></div>`).join('')}</div>
+ ${warn.length?`<div class="note risk">${warn.join('<br>')}</div>`:''}<div class="hint">Сроки — ориентир, уточните заранее.</div><div class="row"><button class="btn ghost" style="padding:7px;font-size:12px" onclick="go('live')">Объекты на площадках</button><button class="btn ghost" style="padding:7px;font-size:12px" onclick="go('work')">Сколько работы вас ждёт</button></div>`},next:()=>{done.add(0);return sells()?'path':'sum'}};
 // --- Этап 1 Оценка
 SCR.s1a={st:1,t:'Откуда берём цену',i:'Этап 1 · Оценка · 1/3',b:()=>{const ad=A.addr||'',ar=sArea(1);
- return `<div class="card"><b>Онлайн-оценки</b> — Домклик, Циан «Мой дом», Авито. Откройте сервис, вставьте адрес и площадь и перенесите цифру сюда. ${T('t-warn','адрес в ссылке сайты не принимают ⚠')}</div>
+ return `<div class="card"><b>Онлайн-оценки</b> — Домклик, Циан «Мой дом», Авито. Откройте сервис, вставьте адрес и площадь и перенесите цифру сюда. ${T('t-warn','адрес в ссылке сайты не принимают')}</div>
  <div class="f"><div class="lbl">Ваш объект для оценки</div>${ad||ar?`<div class="row"><input readonly aria-label="Адрес и площадь" value="${objLine().replace(/"/g,'&quot;')}"><button class="btn ghost" style="flex:0 0 auto;padding:6px 10px;font-size:12px" onclick="cpObj(this)">Скопировать</button></div><div class="hint">При переходе на сайт адрес и площадь копируются — вставьте их в поле поиска.</div>`:`<div class="hint">Укажите адрес и площадь на этапе 0 — подставим их сюда.</div>`}</div>
  <div class="row" style="margin-bottom:8px">${VAL.map(([n,u])=>`<a class="btn ghost" style="text-align:center;text-decoration:none;padding:7px 4px;font-size:12px" target="_blank" rel="noopener" href="${u}" onclick="cpObj()">${n} ↗</a>`).join('')}</div>
  <div class="row"><div class="f"><div class="lbl">Домклик</div>${inp('e1','₽')}</div><div class="f"><div class="lbl">Циан</div>${inp('e2','₽')}</div><div class="f"><div class="lbl">Авито</div>${inp('e3','₽')}</div></div>
  <div class="card"><b>Цены реальных сделок</b> — открытые данные Росреестра (квартал, улица, площадь; без номера дома) ${T('t-any','загружаем автоматически')}</div>
  <div class="card"><b>Кадастровая стоимость</b> — выписка ЕГРН бесплатно ${T('t-any','автоматически по кадастровому номеру')}</div>`},next:()=>'s1b'};
 SCR.s1b={st:1,get t(){return 'Похожие '+(isHouse()?'дома и дачи':isRoomS()?'комнаты':'квартиры')+' рядом'},i:'Этап 1 · Оценка · 2/3',b:()=>{compsGen();const C=A.comps;const on=C.filter(c=>c.on).length;
- return `<div class="hint" style="margin-bottom:6px">Мы подобрали похожие объявления: сначала ${isHouse()?'то же направление и похожий участок':'тот же дом, затем микрорайон и район'}, площадь ±15 %. Уберите те, что не подходят, — цена посчитается по остальным.</div>${T('t-warn','демо-данные прототипа ⚠')}
+ return `<div class="hint" style="margin-bottom:6px">Мы подобрали похожие объявления: сначала ${isHouse()?'то же направление и похожий участок':'тот же дом, затем микрорайон и район'}, площадь ±15 %. Уберите те, что не подходят, — цена посчитается по остальным.</div>${T('t-warn','демо-данные прототипа')}
  ${C.map((c,k)=>`<div class="sl comp${c.on?'':' off'}"><span class="nm" style="${c.on?'':'text-decoration:line-through'}"><b>${c.w}</b> · ${String(c.a).replace('.',',')} м² · ${fmt(num(c.p))}<br><span class="hint">${fmt(num(c.p)/(+String(c.a).replace(',','.')||1))}/м² · ${c.src}</span></span><button class="btn ghost" style="flex:0 0 auto;padding:5px 9px;font-size:11.5px" onclick="A.comps[${k}].on=!A.comps[${k}].on;compsPush();show(cur,true)">${c.on?'Убрать':'Вернуть'}</button></div>`).join('')}
  <div class="hint">${on?'В расчёте: '+on+' из '+C.length+'.':'Оставьте хотя бы одно объявление или добавьте своё.'}</div>
  <div class="f" style="margin-top:6px"><div class="lbl">Своё объявление · если нашли лучше</div><div class="row">${inp('mp','цена, ₽')}${inp('ma','м²')}<button class="btn ghost" style="flex:0 0 auto;padding:6px 10px;font-size:12px" onclick="if(num(A.mp)&&parseFloat(String(A.ma||'').replace(',','.'))){A.comps.push({w:'Ваше объявление',a:A.ma,p:A.mp,src:'добавлено вами',on:true});A.mp='';A.ma='';compsPush();show(cur,true)}else alert('Укажите цену и площадь')">Добавить</button></div></div>
@@ -290,17 +290,17 @@ SCR.s1c={st:1,t:'Ваша цена и стратегия',i:'Этап 1 · Оц�
  const ppm=compsPPM();
  const med=ppm.length?ppm[Math.floor(ppm.length/2)]:NaN;const k={none:-.05,cos:0,good:.05}[A.rep||'cos'];const area=sArea();
  const base=med*area*(1+k);return `<div class="f"><div class="lbl">Состояние</div>${chips('rep',[['none','Требует ремонта'],['cos','Косметика'],['good','Хороший ремонт']])}</div>
- <div class="f"><div class="lbl">Медиана аналогов: ${fmt(med)}/м² · площадь ${String(area).replace('.',',')} м²${sObjs().length>1?' (все объекты)':''}</div><div class="big">${fmt(base)}</div><div class="hint">Поправка на ремонт — условная (±5 %), ⚠ требует проверки на данных сделок</div></div>
+ <div class="f"><div class="lbl">Медиана аналогов: ${fmt(med)}/м² · площадь ${String(area).replace('.',',')} м²${sObjs().length>1?' (все объекты)':''}</div><div class="big">${fmt(base)}</div><div class="hint">Поправка на ремонт — условная (±5 %), уточните заранее</div></div>
  ${taxHint('')}
  <div class="f"><div class="lbl">Стратегия цены</div>${chips('strat',[['fast','Быстро'],['mkt','По рынку'],['max','Максимум']])}
  <div class="row" style="font-size:11.5px"><span>Быстро: ${fmt(base*.97)}</span><span>Рынок: ${fmt(base)}</span><span>Макс.: ${fmt(base*1.05)}</span></div>
- <div class="hint">Сверьте с ценами сделок Росреестра: объявление обычно выше сделки. Коридор −3 % / +5 % и срок 2–3 недели — ⚠ требует проверки. Снижайте цену по плану, если мало звонков.</div></div>`},next:()=>{done.add(1);return 'sum'}};
+ <div class="hint">Сверьте с ценами сделок Росреестра: объявление обычно выше сделки. Коридор −3 % / +5 % и срок 2–3 недели — уточните заранее. Снижайте цену по плану, если мало звонков.</div></div>`},next:()=>{done.add(1);return 'sum'}};
 // --- Этап 2 Подготовка
 SCR.s2a={st:2,t:'Порядок и мелкий ремонт',i:'Этап 2 · Подготовка · 1/3',b:()=>`<div class="f">
  ${ck('d1','Убрать лишние вещи, личные фото, 30–50 % мебели с поверхностей')}${ck('d2','Генеральная уборка, окна, санузел, кухня')}${ck('d3','Мелкий ремонт: краны, розетки, дверцы, лампы, затирка швов')}${ck('d4','Нейтральный запах, проветривание, свет во всех комнатах')}${ck('d5','Свободный подход к счётчикам и коммуникациям')}${ck('d6','Решить, что остаётся покупателю (мебель, техника)')}</div>`,next:()=>'s2b'};
 SCR.s2b={st:2,t:'Фотосъёмка',i:'Этап 2 · Подготовка · 2/3',b:()=>`
  <div class="f"><div class="lbl">Кто снимает</div>${chips('photo',[['self','Сниму сам(а) по списку'],['sitius','Фото от Ситиуса']])}</div>
- ${A.photo==='sitius'?`<div class="card"><b>Съёмка от Ситиуса</b> — фотограф снимет квартиру при правильном свете и с выигрышных ракурсов, сделает планировку. Такие фото привлекают больше звонков. ${withS()?'<span class="tag t-bank">входит в агентский договор</span>':'<div class="hint" style="margin-top:4px">Без агентского договора фото входят в «Разместить от Ситиуса»: тариф площадки для агентств + столько же за текст и фото. Фото без размещения — цена ⚠ требует решения.</div>'}</div>
+ ${A.photo==='sitius'?`<div class="card"><b>Съёмка от Ситиуса</b> — фотограф снимет квартиру при правильном свете и с выигрышных ракурсов, сделает планировку. Такие фото привлекают больше звонков. ${withS()?'<span class="tag t-bank">входит в агентский договор</span>':'<div class="hint" style="margin-top:4px">Без агентского договора фото входят в «Разместить от Ситиуса»: тариф площадки для агентств + столько же за текст и фото. Фото без размещения — цену уточните заранее.</div>'}</div>
  <div class="f"><div class="lbl">Удобная дата съёмки</div><input type="date" value="${A.pdate||''}" onchange="A.pdate=this.value"></div>
  <div class="f"><div class="lbl">Время</div>${chips('ptime',[['m','Утро'],['d','День'],['e','Вечер']])}<div class="hint">Подготовьте квартиру по чек-листу 2.1 до приезда фотографа.</div></div>`:
  `<div class="note">Днём, все лампы включены, горизонтально, с уровня груди, широкоугольный режим. 15–25 фото.</div><div class="f">
@@ -330,11 +330,11 @@ SCR.s3b={st:3,t:'Текст объявления',i:'Этап 3 · Объявл�
  <div class="f">${ck('l1','15–25 фото, главное — первым')}${ck('l2','Цена — из стратегии этапа 1')}${ck('l3','Планировка приложена')}${ck('l4','Указано «собственник», удобное время звонков')}</div>`,next:()=>'s3c'};
 SCR.s3c={st:3,t:'Где и как разместить',i:'Этап 3 · Объявление · 3/3',b:()=>`
  <div class="f"><div class="lbl">Как разместить объявление</div>${chips('lst',[['self','Разместить самому по инструкции'],['sitius','Разместить от Ситиуса']])}</div>
- ${A.lst==='sitius'?`<div class="card"><b>Разместим от Ситиуса на любой площадке</b> — Циан, Авито, Яндекс Недвижимость, Домклик и другие. Напишем продающий текст и сделаем профессиональные фото, будем следить за объявлением. ${withS()?'<span class="tag t-bank">входит в агентский договор</span>':'<div class="hint" style="margin-top:4px"><b>Цена без агентского договора</b> = тариф площадки на платное размещение для агентств + столько же за текст и фото.<br>Условный пример, не тариф: размещение стоит X ₽ — итого 2 × X ₽. <span class="tag t-warn">тарифы площадок ⚠ требуют проверки</span></div>'}</div>
+ ${A.lst==='sitius'?`<div class="card"><b>Разместим от Ситиуса на любой площадке</b> — Циан, Авито, Яндекс Недвижимость, Домклик и другие. Напишем продающий текст и сделаем профессиональные фото, будем следить за объявлением. ${withS()?'<span class="tag t-bank">входит в агентский договор</span>':'<div class="hint" style="margin-top:4px"><b>Цена без агентского договора</b> = тариф площадки на платное размещение для агентств + столько же за текст и фото.<br>Условный пример, не тариф: размещение стоит X ₽ — итого 2 × X ₽. <span class="tag t-warn">тарифы площадок уточните заранее</span></div>'}</div>
  <div class="f"><div class="lbl">Где разместить</div>${chips('plat',[['cian','Циан'],['avito','Авито'],['ya','Яндекс'],['dom','Домклик'],['other','Другие']],1)}</div>
  <div class="f"><div class="lbl">Звонки покупателей</div>${chips('calls2',[['me','На мой номер'],['sit','Через Ситиус']])}</div>`:
  `<div class="card"><b>Циан</b> — собственнику бесплатно 1 объявление в категории ${T('t-any','бесплатно')}</div>
- <div class="card"><b>Авито</b> — обычно 1 бесплатное в год в подкатегории; дальше цена по региону ${T('t-warn','⚠ требует проверки')}</div>
+ <div class="card"><b>Авито</b> — обычно 1 бесплатное в год в подкатегории; дальше цена по региону ${T('t-warn','уточните заранее')}</div>
  <div class="card"><b>Яндекс Недвижимость</b> — СПб и ЛО: 1 бесплатное за 182 дня, срок 365 дней ${T('t-any','бесплатно')}</div>
  <div class="card"><b>Домклик</b> — 1 бесплатное в категории, далее от 99 ₽ за 30 дней ${T('t-any','бесплатно')}</div>`}`,next:()=>{done.add(3);return 'path'}};
 // --- Этап 4 Показы
@@ -349,7 +349,7 @@ SCR.s4b={st:4,t:'Фильтр агентов и мошенников',i:'Эта�
 SCR.s4c={st:4,t:'Расписание и безопасность показов',i:'Этап 4 · Показы · 3/3',b:()=>`
  <div class="f"><div class="lbl">Удобные слоты для показов</div>${chips('slots',[['wd','Будни 18–20'],['sat','Сб 11–14'],['sun','Вс 12–15'],['open','«День открытых дверей»']],1)}</div>
  <div class="f">${ck('b1','На показе не один(а); ценности и документы убраны')}${ck('b2','Показы подряд с интервалом 20–30 мин')}${ck('b3','Записывайте отзывы и вопросы — это аргументы для цены')}</div>
- <div class="f"><div class="lbl">Звонков за 2 недели</div>${chips('calls',[['lt5','Меньше 5'],['5','5–15'],['gt15','Больше 15']])}<div class="hint">${A.calls==='lt5'?'Мало звонков — пересмотрите цену и фото (этап 1–2).':A.calls==='gt15'?'Много интереса — можно держать цену.':'Норма — продолжайте показы.'} ⚠ пороги требуют проверки</div></div>`,next:()=>{done.add(4);return 'path'}};
+ <div class="f"><div class="lbl">Звонков за 2 недели</div>${chips('calls',[['lt5','Меньше 5'],['5','5–15'],['gt15','Больше 15']])}<div class="hint">${A.calls==='lt5'?'Мало звонков — пересмотрите цену и фото (этап 1–2).':A.calls==='gt15'?'Много интереса — можно держать цену.':'Норма — продолжайте показы.'} Пороги уточните заранее.</div></div>`,next:()=>{done.add(4);return 'path'}};
 // --- Этапы 5–10 (кратко) + нотариус
 function notaryCard(mand,why){return `<div class="ntr"><b>Нотариус: ${mand?'обязательно':'по желанию'}</b><div class="hint">${why} ${withS()?'Нотариуса организует Ситиус.':'Нотариуса выбираете сами — поиск ниже.'}</div><div class="row" style="margin-top:6px"><button class="btn ghost" style="padding:6px" onclick="go('notary')">Нотариусы рядом</button><button class="btn ghost" style="padding:6px" onclick="go('notary')">Тарифы</button></div></div>`}
 const withS=()=>A.mode==='sitius';
@@ -388,7 +388,7 @@ SCR.hb6={st:6,t:'Дом и участок: что проверить',get i(){re
  ${ck('h6','Подъезд круглый год: дорога зимой, кто чистит снег, чья дорога — садоводства или поселения',T('t-own','съездите сами'))}</div>
  <div class="f"><div class="lbl">Садоводство, прописка, договор</div>
  ${snt?ck('h7','Долги перед СНТ: справка правления об отсутствии задолженности по взносам',T('t-own','только продавец · правление СНТ')):''}
- ${L?'':ck('h8','Прописка: в жилом доме на ИЖС и ЛПХ — можно; в садовом доме — только после признания его жилым',T('t-any','ст. 23 217-ФЗ ⚠'))}
+ ${L?'':ck('h8','Прописка: в жилом доме на ИЖС и ЛПХ — можно; в садовом доме — только после признания его жилым',T('t-any','ст. 23 217-ФЗ'))}
  ${L?'':ck('h8b','Справка о зарегистрированных в доме',T('t-own','продавец · '+docCity(regB()).reg))}
  ${L?'':ck('h9','Дом и участок — в одном договоре купли-продажи: дом без земли не продают',T('t-any','ст. 273 ГК РФ, ст. 35 ЗК РФ'))}
  ${ck('h10','Ипотека на загородный дом или участок: её дают не все банки, требования к дому, земле и подъезду строже — узнайте в банке до задатка',T('t-bank',A.mort?'банк · этап 7':'если нужна ипотека'))}</div>
@@ -408,12 +408,12 @@ SCR.s7={st:7,t:'Ипотека и маткапитал',i:'Этап 7',b:()=>`
 SCR.s8={st:8,t:'Полная проверка',i:'Этап 8',b:()=>`<div class="f">
  ${ck('c1','Выписки ЕГРН: объект и переход прав',T('t-any','автоматически'))}${ck('c2','Другая сторона: паспорт, ФССП, банкротство, суды',T('t-bank',withS()?'Ситиус · на этапе задатка':'вы сами · по инструкции'))}${ck('c3',xa(OL.dover,'Доверенность')+' и '+xa(OL.nasl,'наследственные дела')+' — notariat.ru',T('t-bank',withS()?'Ситиус':'вы сами · по ссылке'))}${ck('c4','Справки продавца: зарегистрированные, ПНД/НД',T('t-own','только продавец'))}${ck('c5','Проверка цепочки собственников',T('t-bank','платно, по желанию'))}</div><button class="btn ghost" style="width:100%;padding:7px" onclick="go('sec')">Открыть «Безопасность сделки»: все проверки и статусы</button>`,next:()=>{if(buys()&&!nbMode())return 'kb8';done.add(8);return 'path'}};
 SCR.s9={st:9,t:'Договор и безопасный расчёт',i:'Этап 9',b:()=>`
- <div class="f"><div class="lbl">Как рассчитаться</div>${chips('pay2',[['sbr','Безопасные расчёты банка (СБР)'],['acc','Аккредитив'],['cell','Сейфовая ячейка'],['dep','Депозит нотариуса'],['esc','Эскроу (ДДУ)']])}<div class="hint">${{sbr:'Деньги на номинальном счёте банка до регистрации; Домклик — 3 400 ₽, ВТБ — 3 300 ₽ (официальные страницы, ноябрь 2026).',acc:'Открывает покупатель в своём банке; раскрытие — по выписке ЕГРН о переходе права. Тариф — по банку ⚠.',dep:'Деньги у нотариуса до регистрации; удобно при нотариальной сделке. Тариф ⚠ требует проверки.',esc:'Обязателен при ДДУ (214-ФЗ).',cell:'Покупатель закладывает наличные в ячейку банка или частного депозитария; продавец получает доступ после регистрации перехода права — по условиям договора аренды ячейки. Тариф — у банка или депозитария ⚠.'}[A.pay2]||'Выберите способ — сравним условия.'}</div></div>
+ <div class="f"><div class="lbl">Как рассчитаться</div>${chips('pay2',[['sbr','Безопасные расчёты банка (СБР)'],['acc','Аккредитив'],['cell','Сейфовая ячейка'],['dep','Депозит нотариуса'],['esc','Эскроу (ДДУ)']])}<div class="hint">${{sbr:'Деньги на номинальном счёте банка до регистрации; Домклик — 3 400 ₽, ВТБ — 3 300 ₽ (официальные страницы, ноябрь 2026).',acc:'Открывает покупатель в своём банке; раскрытие — по выписке ЕГРН о переходе права. Тариф — по банку, уточните заранее.',dep:'Деньги у нотариуса до регистрации; удобно при нотариальной сделке. Тариф уточните заранее.',esc:'Обязателен при ДДУ (214-ФЗ).',cell:'Покупатель закладывает наличные в ячейку банка или частного депозитария; продавец получает доступ после регистрации перехода права — по условиям договора аренды ячейки. Тариф — у банка или депозитария, уточните заранее.'}[A.pay2]||'Выберите способ — сравним условия.'}</div></div>
  ${notaryCard(needNotaryDeal(),needNotaryDeal()?'Ваша сделка требует нотариальной формы: доля (ч. 1.1 ст. 42 218-ФЗ) или имущество несовершеннолетних (ст. 54 218-ФЗ). Нотариус сам подаёт документы в Росреестр.':((sObjs().some(o=>o.otype==='house')||hBuy())?'Дом с участком продаются одним договором, в простой письменной форме; нотариус по желанию.':(A.otype==='room'||(buys()&&A.ltype==='room'))?'Комната как отдельный объект в ЕГРН — простая письменная форма; нотариус по желанию. Если в ЕГРН доля в праве на квартиру — нужен нотариус (ч. 1.1 ст. 42 218-ФЗ).':'Обычная купля-продажа квартиры целиком — простая письменная форма; нотариус по желанию.'))}${sells()?SELLSAFE:''}${buys()&&!nbMode()?BUYSAFE:''}`,next:()=>'sign'};
 SCR.s10={st:10,t:'Регистрация и передача',i:'Этап 10',b:()=>`
  <div class="card"><b>Подача:</b> МФЦ · через банк · нотариус (при нотариальной сделке) · Госуслуги онлайн — с 01.07.2026 при биометрии и УКЭП у всех сторон (ст. 36.2 218-ФЗ); доли, имущество детей и опека — через нотариуса. Подробнее — «Где подписать и подать», вариант «Дистанционно»</div>
- <div class="card"><b>Госпошлина:</b> 4 000 ₽ за право (кадастр. стоимость ≤ 20 млн ₽)${hBuy()||isHouse()?'. Дом и участок — два объекта: пошлина за каждый; для садового участка она ниже ⚠ — уточните на сайте Росреестра':''}</div>
- <div class="f">${ck('z1','Акт приёма-передачи, ключи, показания счётчиков')}${ck('z2','Продавец снялся с регистрационного учёта')}${ck('z3','Налог продавца и вычет покупателя — следующие экраны')}${ck('z4','Доли детям (маткапитал) — в срок по обязательству ⚠')}</div>`,next:()=>'s10b'};
+ <div class="card"><b>Госпошлина:</b> 4 000 ₽ за право (кадастр. стоимость ≤ 20 млн ₽)${hBuy()||isHouse()?'. Дом и участок — два объекта: пошлина за каждый; для садового участка она ниже — уточните на сайте Росреестра':''}</div>
+ <div class="f">${ck('z1','Акт приёма-передачи, ключи, показания счётчиков')}${ck('z2','Продавец снялся с регистрационного учёта')}${ck('z3','Налог продавца и вычет покупателя — следующие экраны')}${ck('z4','Доли детям (маткапитал) — в срок по обязательству')}</div>`,next:()=>'s10b'};
 SCR.s10b={st:10,tax:1,t:'Налог при продаже и вычет',i:'Этап 10 · Налог и вычет',b:()=>{
  const kz=A.kids2==='y';const y3=['inh','gift','priv','rent'].includes(A.acq)||A.sole==='y';const yrs=y3?3:5;let till='';
  if(A.regd){const d=new Date(A.regd);if(!isNaN(d)){d.setFullYear(d.getFullYear()+yrs);till=d.toLocaleDateString('ru-RU');}}
@@ -430,7 +430,7 @@ SCR.notary={st:-1,t:'Нотариус',i:'Модуль «Нотариус»',b:(
  `<div class="ntr"><b>Нотариуса выбираете вы</b><div class="hint">Поиск и реестры ниже бесплатны. Нужна подготовка документов — кнопка «Нужна помощь человека» (платно).</div></div>`}
  <div class="card"><b>Когда обязателен</b>: доля (не все сособственники одним договором), имущество детей / недееспособных, рента, согласие супруга, доверенность, брачный договор, раздел имущества, наследство.</div>
  <div class="card"><b>Какой нотариус</b>: сделка — нотариус субъекта РФ, где объект (ст. 56 Основ); наследство — по последнему месту жительства наследодателя (реестр наследственных дел notariat.ru).</div>
- <div class="card"><b>Найти рядом</b> — реестр ФНП «Найти нотариуса» + 2ГИС/Яндекс: адрес, часы, запись ${T('t-mfc','данные из API')}<br><b>Тарифы СПб</b>: 0,5 % цены (мин. 300, макс. 20 000 ₽) + УПТХ ≈ 10 000 ₽ ${T('t-warn','⚠ требует проверки')}</div>`,next:()=>'path'};
+ <div class="card"><b>Найти рядом</b> — реестр ФНП «Найти нотариуса» + 2ГИС/Яндекс: адрес, часы, запись ${T('t-mfc','данные из API')}<br><b>Тарифы СПб</b>: 0,5 % цены (мин. 300, макс. 20 000 ₽) + УПТХ ≈ 10 000 ₽ ${T('t-warn','уточните заранее')}</div>`,next:()=>'path'};
 // --- Модуль «Безопасность сделки» (v5)
 const xa=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
 const OL={egrn:'https://lk.rosreestr.ru/eservices/real-estate-objects-online',gu:'https://www.gosuslugi.ru/600359/1/form',nspd:'https://nspd.gov.ru/map',gis:'https://dom.gosuslugi.ru/',pass:'https://www.gosuslugi.ru/621102/1/form',bankr:'https://bankrot.fedresurs.ru/',fssp:'https://fssp.gov.ru/iss/ip',sud:'https://sudrf.ru/',kad:'https://kad.arbitr.ru/',wanted:'https://xn--b1aew.xn--p1ai/wanted',sfm:'https://www.fedsfm.ru/documents/terrorists-catalog-portal-act',egrul:'https://egrul.nalog.ru/',dover:'https://www.reestr-dover.ru/',nasl:'https://notariat.ru/ru-ru/help/probate-cases/',zalog:'https://www.reestr-zalogov.ru/search'};
@@ -447,10 +447,10 @@ SCR.sec={st:8,t:'Безопасность сделки',i:'Объект — се
  <div class="f"><div class="lbl">Только человек</div>${HUM.map(x=>`<div class="sl"><span class="ic">👤</span><span class="nm">${x}</span><span class="md m-h" role="button" tabindex="0" onclick="tagTip(event,this)">${S?'Ситиус':'вы / юрист*'}</span></div>`).join('')}${S?'':'<div class="hint">* юрист — платно, кнопка «Нужна помощь человека».</div>'}</div>
  <div class="hint">Приложение не проверяет людей автоматически: обработка чужих персональных данных требует согласия человека (152-ФЗ). Поэтому — инструкция с официальными ссылками или проверка Ситиусом по договору.</div>`},next:()=>'path'};
 SCR.path={st:-2,t:'Мой путь',i:'',b:()=>{const L=STAGES.filter(s=>s.show());const d=L.filter(s=>done.has(s.n)).length;const t=workTotals();
- return `<div class="f"><div class="lbl">Пройдено ${d} из ${plg(L.length,'этапа','этапов')}</div><div class="bar"><div style="width:${d/L.length*100}%"></div></div><div class="hint" style="margin-top:5px">Осталось сами: ${plw(t.st,'шаг','шага','шагов')} · ${plw(t.dc,'документ','документа','документов')} · ${plw(t.vs,'визит','визита','визитов')} · ${wk(t.dmin)}–${wk(t.dmax)} ⚠ · <a href="#" onclick="go('work');return false">подробнее</a></div></div>
+ return `<div class="f"><div class="lbl">Пройдено ${d} из ${plg(L.length,'этапа','этапов')}</div><div class="bar"><div style="width:${d/L.length*100}%"></div></div><div class="hint" style="margin-top:5px">Осталось сами: ${plw(t.st,'шаг','шага','шагов')} · ${plw(t.dc,'документ','документа','документов')} · ${plw(t.vs,'визит','визита','визитов')} · ${wk(t.dmin)}–${wk(t.dmax)} · <a href="#" onclick="go('work');return false">подробнее</a></div></div>
  <div class="row" style="margin-bottom:7px"><button class="btn ghost" style="padding:7px;font-size:12px" onclick="go('live')">Объекты на площадках</button><button class="btn ghost" style="padding:7px;font-size:12px" onclick="go('fav')">Избранное · ${(A.fav||[]).length+(A.flinks||[]).length}</button></div>
- <div class="hint" style="margin:-2px 0 6px">Ответы сохраняются на этом устройстве, можно вернуться в любой момент. ⚠ В приложении — в личном кабинете, с напоминанием: например, через 2 недели после публикации спросим, сколько было звонков.</div><div class="setlink"><span class="mut">Настройки</span><a href="#" onclick="go('theme');return false">Оформление: ${{auto:'как на телефоне',light:'светлая тема',dark:'тёмная тема'}[thSel()]}</a></div>
- <div class="f">${L.map(s=>{const st=done.has(s.n)?'done':(s.n===L.find(x=>!done.has(x.n))?.n?'cur':'');const w=WK(s.n);return `<div class="st"><div class="dot ${st}" onclick="go('${s.first}')">${done.has(s.n)?'✓':dispNo(s.n)}</div><div style="flex:1"><div class="t" onclick="go('${s.first}')">${s.t}</div><div class="s">${done.has(s.n)?`готово · <a href="#" class="gld" onclick="go('${s.first}');return false">открыть и изменить</a>`:`осталось: ${w.st} шаг. · ${w.docs.length} док. · ${w.vis.length} виз. · ${w.d[0]===w.d[1]?wk(w.d[0]):wk(w.d[0])+'–'+wk(w.d[1])}${w.w?' ⚠':''}`}</div>${done.has(s.n)?'':`<a href="#" class="s gld" onclick="A.ctx='этап ${dispNo(s.n)}: ${s.t.toLowerCase()}';A.sent=0;go('agent');return false">Передать это Ситиусу</a>`}</div></div>`}).join('')}</div>`}};
+ <div class="hint" style="margin:-2px 0 6px">Ответы сохраняются на этом устройстве, можно вернуться в любой момент. В приложении — в личном кабинете, с напоминанием: например, через 2 недели после публикации спросим, сколько было звонков.</div><div class="setlink"><span class="mut">Настройки</span><a href="#" onclick="go('theme');return false">Оформление: ${{auto:'как на телефоне',light:'светлая тема',dark:'тёмная тема'}[thSel()]}</a></div>
+ <div class="f">${L.map(s=>{const st=done.has(s.n)?'done':(s.n===L.find(x=>!done.has(x.n))?.n?'cur':'');const w=WK(s.n);return `<div class="st"><div class="dot ${st}" onclick="go('${s.first}')">${done.has(s.n)?'✓':dispNo(s.n)}</div><div style="flex:1"><div class="t" onclick="go('${s.first}')">${s.t}</div><div class="s">${done.has(s.n)?`готово · <a href="#" class="gld" onclick="go('${s.first}');return false">открыть и изменить</a>`:`осталось: ${w.st} шаг. · ${w.docs.length} док. · ${w.vis.length} виз. · ${w.d[0]===w.d[1]?wk(w.d[0]):wk(w.d[0])+'–'+wk(w.d[1])}`}</div>${done.has(s.n)?'':`<a href="#" class="s gld" onclick="A.ctx='этап ${dispNo(s.n)}: ${s.t.toLowerCase()}';A.sent=0;go('agent');return false">Передать это Ситиусу</a>`}</div></div>`}).join('')}</div>`}};
 // ===== v5: объём работы, живые объекты, избранное, заявка
 const kidsCase=()=>sells()&&!A.ck.r3;
 function WK(n){const m=A.mort,k=A.msk,nt=needNotaryDeal(),kd=kidsCase();
@@ -459,9 +459,9 @@ function WK(n){const m=A.mort,k=A.msk,nt=needNotaryDeal(),kd=kidsCase();
  1:{st:6,ys:1,docs:['Выписка о кадастровой стоимости'],yd:0,vis:[],yv:0,d:[2,7],w:1,sit:'Оценка экспертом по сделкам района'},
  2:{st:16,ys:6,docs:['Выписка ЕГРН','Справка о зарегистрированных','Справка об отсутствии долгов ЖКУ','Поэтажный план'],yd:2,vis:['МФЦ','УК / расчётный центр','ГУИОН / Леноблинвентаризация'],yv:1,d:[7,21],w:1,sit:'Фото, план, сбор справок; документы, которые выдают только собственнику, — с вашим участием'},
  3:{st:6,ys:1,docs:[],yd:0,vis:[],yv:0,d:[1,2],sit:'Текст, фото, размещение на любой площадке'},
- 4:{st:15,ys:2,docs:[],yd:0,vis:[],yv:0,d:[28,84],w:1,note:'звонки и 10–20 показов ⚠',sit:'Звонки, отсев агентов и мошенников, показы'},
+ 4:{st:15,ys:2,docs:[],yd:0,vis:[],yv:0,d:[28,84],w:1,note:'звонки и 10–20 показов',sit:'Звонки, отсев агентов и мошенников, показы'},
  5:{st:4,ys:2,docs:['Соглашение о задатке'],yd:0,vis:['Встреча для задатка'],yv:1,d:[3,7],w:1,sit:'Переговоры, соглашение, проверка другой стороны на этапе задатка'},
- 6:{st:nbMode()?12:hBuy()?29:17,ys:nbMode()?3:5,docs:['Выписки ЕГРН по 1–3 объектам'],yd:0,vis:['Просмотры 5–15 ⚠'],yv:1,d:[28,56],w:1,sit:'Работа с вашим избранным: связь с продавцами, просмотры, проверка'},
+ 6:{st:nbMode()?12:hBuy()?29:17,ys:nbMode()?3:5,docs:['Выписки ЕГРН по 1–3 объектам'],yd:0,vis:['Просмотры 5–15'],yv:1,d:[28,56],w:1,sit:'Работа с вашим избранным: связь с продавцами, просмотры, проверка'},
  7:{st:4,ys:2,docs:[...(m?['Паспорт и СНИЛС','Доход (2-НДФЛ / выписка СФР)','Трудовая','Брак и рождение детей','Отчёт об оценке']:[]),...(k?['Сертификат / выписка СФР']:[])],yd:m?3:1,vis:[...(m?['Банк','Оценщик']:[]),...(k?['СФР (или Госуслуги)']:[])],yv:m?1:0,d:[m?5:1,(m?14:0)+(k?20:0)],w:1,src:k?'СФР: решение до 5 раб. дн., перечисление до 5 раб. дн.':'',sit:'Подбор банка и программы, подача заявок'},
  8:{st:5,ys:0,docs:['Выписка о переходе прав','Справки продавца: форма 9, ПНД, НД'],yd:0,vis:[],yv:0,d:[3,7],src:'выписка ЕГРН — до 3 раб. дней (ч. 9 ст. 62 218-ФЗ)',sit:'Проверка объекта и другой стороны на этапе задатка'},
  9:{st:5+(nt?2:0)+(kd?3:0),ys:1+(kd?1:0),docs:['Договор купли-продажи','Договор СБР / аккредитив',...(nt?['Нотариальный пакет']:[]),...(kd?['Разрешение опеки']:[])],yd:kd?1:0,vis:['Банк',...(nt?['Нотариус']:[]),...(kd?['Опека ×2']:[])],yv:1+(nt?1:0)+(kd?1:0),d:[5+(kd?15:0),14+(kd?15:0)],w:1,src:kd?'опека — до 15 дней (ч. 3 ст. 21 48-ФЗ)':'',sit:'Договор, банк, нотариус, опека — подготовка и сопровождение'},
@@ -478,9 +478,9 @@ SCR.work={st:-3,t:'Сколько работы вас ждёт',i:'Расчёт 
  <tr><td>Шагов</td><td style="text-align:right">${t.st}</td><td style="text-align:right">${t.ys}</td></tr>
  <tr><td>Документов собрать</td><td style="text-align:right">${t.dc}</td><td style="text-align:right">${t.yd}</td></tr>
  <tr><td>Визитов в организации</td><td style="text-align:right">${t.vs}</td><td style="text-align:right">${t.yv}</td></tr>
- <tr><td>Срок до ключей</td><td colspan="2" style="text-align:right">${wk(t.dmin)}–${wk(t.dmax)} ⚠</td></tr></table>
+ <tr><td>Срок до ключей</td><td colspan="2" style="text-align:right">${wk(t.dmin)}–${wk(t.dmax)}</td></tr></table>
  <div class="hint">Сроки банков, Росреестра и опеки от агента не зависят. Ситиус берёт на себя работу и риски ошибок, а не ускоряет закон.</div></div>
- <div class="f"><div class="lbl">По этапам: шаги · документы · визиты · срок</div>${L.map(s=>{const w=WK(s.n);return `<div class="sl"><span class="nm">${dispNo(s.n)}. ${s.t}</span><span class="mut" style="white-space:nowrap">${w.st} · ${w.docs.length} · ${w.vis.length} · ${w.d[0]===w.d[1]?wk(w.d[0]):wk(w.d[0])+'–'+wk(w.d[1])}${w.w?' ⚠':''}</span></div>`}).join('')}</div>
+ <div class="f"><div class="lbl">По этапам: шаги · документы · визиты · срок</div>${L.map(s=>{const w=WK(s.n);return `<div class="sl"><span class="nm">${dispNo(s.n)}. ${s.t}</span><span class="mut" style="white-space:nowrap">${w.st} · ${w.docs.length} · ${w.vis.length} · ${w.d[0]===w.d[1]?wk(w.d[0]):wk(w.d[0])+'–'+wk(w.d[1])}</span></div>`}).join('')}</div>
  <button class="btn ghost" style="width:100%;padding:8px" onclick="A.ctx='весь путь';go('agent')">Посмотреть, что возьмёт Ситиус</button>`},next:()=>'path'};
 const TEL='+79215725085',TELH='+7 921 572-50-85';
 function openNow(){const h=new Date().getHours();return h>=9&&h<21}
@@ -496,7 +496,7 @@ SCR.agent={st:-4,t:'Работа с Ситиусом',i:'Агентский до
 function agPrice(){const g=A.goal;if(g==='new')return ['покупка новостройки','Покупка новостройки через Ситиус — бесплатно.'];if(g==='alt'&&A.buytype==='new')return ['продажа и покупка новостройки','Покупка новостройки через Ситиус — бесплатно. Продажа вашей квартиры — от 2% до 3%, но не менее 100&nbsp;000&nbsp;₽.'];if(g==='alt')return ['встречная покупка','От 2% до 6% стоимости объекта, но не менее 100&nbsp;000&nbsp;₽.'];if(g==='sell')return ['продажа','От 2% до 3%, но не менее 100&nbsp;000&nbsp;₽.'];return ['покупка: вторичка или переуступка','От 2% до 3%, но не менее 100&nbsp;000&nbsp;₽.']}
 const SLOTS=['09–11','11–13','13–15','15–17','17–19','19–21'];
 function slotOk(sl){if(A.cday!=='today')return true;return +sl.slice(3,5)>new Date().getHours()+1}
-SCR.cb={st:-10,t:'Когда вам перезвонить',i:'Звоним ежедневно 09:00–21:00',b:()=>A.sent?`<div class="f"><div class="lbl">Готово</div><div class="hint">Перезвоним ${{today:'сегодня',tomorrow:'завтра',date:A.cdate?'в выбранный день ('+A.cdate.split('-').reverse().join('.')+')':'в выбранный день'}[A.cday]||''} с ${(A.cslot||'').replace('–',':00 до ')}:00 по номеру ${A.ph||''}. Ни к чему не обязывает. Если планы изменятся — позвоните нам: <a href="tel:${TEL}">${TELH}</a>.${A.ctx==='открыть адреса организаций'?' Адреса организаций в вашем пути открыты. ⚠ В приложении — по коду, который менеджер назовёт во время звонка.':''}</div></div>`:`
+SCR.cb={st:-10,t:'Когда вам перезвонить',i:'Звоним ежедневно 09:00–21:00',b:()=>A.sent?`<div class="f"><div class="lbl">Готово</div><div class="hint">Перезвоним ${{today:'сегодня',tomorrow:'завтра',date:A.cdate?'в выбранный день ('+A.cdate.split('-').reverse().join('.')+')':'в выбранный день'}[A.cday]||''} с ${(A.cslot||'').replace('–',':00 до ')}:00 по номеру ${A.ph||''}. Ни к чему не обязывает. Если планы изменятся — позвоните нам: <a href="tel:${TEL}">${TELH}</a>.${A.ctx==='открыть адреса организаций'?' Адреса организаций в вашем пути открыты. В приложении — по коду, который менеджер назовёт во время звонка.':''}</div></div>`:`
  ${A.ctx?`<div class="hint" style="margin-bottom:6px">Тема: ${A.ctx}</div>`:''}
  <div class="row"><div class="f"><div class="lbl">Имя</div>${inp('nm','Как к вам обращаться')}</div><div class="f"><div class="lbl">Телефон</div>${inp('ph','+7')}</div></div>
  <div class="f"><div class="lbl">День</div>${chips('cday',[['today','Сегодня'],['tomorrow','Завтра'],['date','Выбрать дату']])}${A.cday==='date'?`<input type="date" style="margin-top:6px" min="${new Date(Date.now()+864e5).toISOString().slice(0,10)}" value="${A.cdate||''}" oninput="A.cdate=this.value">`:''}</div>
@@ -560,7 +560,7 @@ function plinks(label,town){const c=cianURL(town),a=avitoURL(town);
 SCR.links={st:-9,t:'Смотреть на площадках',i:'Откроем поиск с вашими фильтрами',b:()=>{if(sells()&&!buys()&&isHouse())return houseLinks()+MAPTIP;if(hBuy())return houseLinks()+MAPTIP+`<button class="btn ghost" style="width:100%;padding:8px" onclick="go('fav')">Понравилось — добавить ссылку в избранное</button>`;if(A.ltype==='room')return kLinks()+`<button class="btn ghost" style="width:100%;padding:8px" onclick="go('fav')">Понравилось — добавить ссылку в избранное</button>`;const spb=SPB.filter(d=>A.dist.includes(d[0])).map(d=>d[0]);const towns=LO.filter(d=>A.dist.includes(d[0]));
  const L=[];if(!spb.length&&!towns.length&&isLOq())L.push(plinks('Вся Ленинградская область',LOALL));else if(spb.length||!towns.length)L.push(plinks(spb.length?'Санкт-Петербург: '+spb.join(', '):'Весь Санкт-Петербург',null));towns.slice(0,2).forEach(t=>L.push(plinks(t[0]+(t[1]?'':' · на Циане — выберите вручную'),t)));
  return `${L.join('')}${towns.length>2?`<div class="hint">Ещё ${towns.length-2}: ${towns.slice(2).map(t=>`<a target="_blank" rel="noopener" href="${cianURL(t)}">${t[0]} · Циан</a>`).join(' · ')}</div>`:''}
- <div class="card" style="font-size:11.5px"><b>Что передаём:</b> Циан — тип, комнаты, цена, площадь, районы; Авито — цена и район (если выбран один), комнаты и площадь задайте на сайте ⚠; Домклик — Санкт-Петербург, тип, комнаты, цена, площадь; районы задайте на сайте. Мы не копируем объявления и не храним данные площадок.</div>${MAPTIP}
+ <div class="card" style="font-size:11.5px"><b>Что передаём:</b> Циан — тип, комнаты, цена, площадь, районы; Авито — цена и район (если выбран один), комнаты и площадь задайте на сайте; Домклик — Санкт-Петербург, тип, комнаты, цена, площадь; районы задайте на сайте. Мы не копируем объявления и не храним данные площадок.</div>${MAPTIP}
  <button class="btn ghost" style="width:100%;padding:8px" onclick="go('fav')">Понравилось — добавить ссылку в избранное</button>`},next:()=>'fav'};
 function plat(u){return /cian\.ru/.test(u)?'Циан':/avito\.ru/.test(u)?'Авито':/domclick\.ru/.test(u)?'Домклик':/realty\.ya|yandex\.ru/.test(u)?'Яндекс':'ссылка'}
 SCR.fav={st:-6,t:'Избранное',i:'Понравившиеся объекты',b:()=>{const F=A.flist||[];
@@ -702,29 +702,29 @@ const SELLSAFE=`<div class="card risk"><b>Как получить деньги �
 // ===== v5.5: карта, ссылки, вопросы продавцу, справка о зарегистрированных по городу, адреса организаций, новостройки (14.11.2026, вечер)
 const isMsk=()=>A.reg==='Москва', isLO=()=>A.reg==='Ленинградская область';
 const MAPTIP=`<div class="card" style="font-size:11.5px"><b>Искать на карте удобнее.</b> Видно дома, метро, парки и стройки рядом. Кнопки «на карте» выше открывают каждую площадку сразу в режиме карты с вашими фильтрами. На сайте карту можно включить и самим: Циан — «На карте» над списком, Авито и Домклик — переключатель «Карта» в выдаче.</div>`;
-const COPYTIP=`<div class="card" style="font-size:11.5px"><b>Как скопировать ссылку на объявление</b><br><b>В приложении на телефоне:</b> 1) откройте объявление; 2) нажмите «Поделиться» (значок со стрелкой) ⚠ на Авито и Домклике значок может быть в меню «⋯»; 3) выберите «Скопировать ссылку»; 4) вернитесь сюда, нажмите на поле «Ссылка» и «Вставить».<br><b>На компьютере:</b> 1) откройте объявление; 2) щёлкните по адресной строке браузера; 3) Ctrl+C (на Mac — ⌘+C); 4) вставьте сюда: Ctrl+V (⌘+V).</div>`;
+const COPYTIP=`<div class="card" style="font-size:11.5px"><b>Как скопировать ссылку на объявление</b><br><b>В приложении на телефоне:</b> 1) откройте объявление; 2) нажмите «Поделиться» (значок со стрелкой); на Авито и Домклике значок может быть в меню «⋯»; 3) выберите «Скопировать ссылку»; 4) вернитесь сюда, нажмите на поле «Ссылка» и «Вставить».<br><b>На компьютере:</b> 1) откройте объявление; 2) щёлкните по адресной строке браузера; 3) Ctrl+C (на Mac — ⌘+C); 4) вставьте сюда: Ctrl+V (⌘+V).</div>`;
 const QS=[['qa','Этаж, год дома, материал стен'],['qb','Собственников сколько, есть ли дети'],['qc','Сколько лет в собственности, как получено'],['qd','Обременения: ипотека, арест, долги'],['qe','Кто зарегистрирован, когда выпишутся'],['qf','Почему продаёте, возможен ли торг']];
 SCR.favq={st:-12,t:'Вопросы продавцу',i:'Уточните до просмотра',b:()=>{const o=(A.flist||[])[A.fi||0]||{};o.q=o.q||{};
  return `<div class="hint" style="margin-bottom:6px">${o.u?o.u.replace(/^https?:\/\/(www\.)?/,'').slice(0,40)+'…':'Объект из избранного'}</div>
  ${(A.ltype==='room'&&buys()?QSK:hBuy()?QSH:QS).map(([k,l])=>`<div class="f"><div class="lbl">${l}</div><input value="${o.q[k]||''}" placeholder="ответ продавца" oninput="(A.flist[A.fi||0].q=A.flist[A.fi||0].q||{})['${k}']=this.value"></div>`).join('')}
  <div class="card" style="font-size:11.5px"><b>Как спросить.</b> На Циане, Авито и Домклике в объявлении есть «Написать» — переписка остаётся на площадке, телефон можно не давать. Или «Показать телефон» и позвонить. Спросите ещё: что остаётся в квартире, когда готовы освободить, кто будет на сделке. Ответы сверьте с выпиской ЕГРН на этапе проверки.</div>`},next:()=>'fav'};
 function docCity0(r){const R=r||A.reg;
- if(R==='Москва')return {reg:'ЕЖД или выписка из домовой книги · mos.ru, 1 рабочий день, бесплатно; бумажный — МФЦ «Мои документы»',plan:'поэтажный план и экспликация — ГБУ МосгорБТИ ⚠',debt:'справка об отсутствии задолженности — mos.ru или МФЦ',orgs:['МФЦ «Мои документы»','ГБУ МосгорБТИ ⚠','УК или ТСЖ']};
+ if(R==='Москва')return {reg:'ЕЖД или выписка из домовой книги · mos.ru, 1 рабочий день, бесплатно; бумажный — МФЦ «Мои документы»',plan:'поэтажный план и экспликация — ГБУ МосгорБТИ',debt:'справка об отсутствии задолженности — mos.ru или МФЦ',orgs:['МФЦ «Мои документы»','ГБУ МосгорБТИ','УК или ТСЖ']};
 if(R==='Ленинградская область')return {reg:'справка о зарегистрированных — УК, администрация поселения или МФЦ; уточните заранее',plan:'поэтажный план — «Леноблинвентаризация»',debt:'УК или расчётный центр',orgs:['УК или администрация поселения','МФЦ Ленинградской области','ГУП «Леноблинвентаризация»']};
- return {reg:'форма 9 — отдел МВД или уполномоченные организации, или ваша УК / ТСЖ; там же форма 7 — для ипотеки, оценки объекта и в других случаях, если её запросят',plan:'поэтажный план — ГУП «ГУИОН»',debt:'УК или расчётный центр (ВЦКП ⚠)',orgs:['Отдел МВД или уполномоченные организации','УК или ТСЖ','ГУП «ГУИОН»','МФЦ']};}
+ return {reg:'форма 9 — отдел МВД или уполномоченные организации, или ваша УК / ТСЖ; там же форма 7 — для ипотеки, оценки объекта и в других случаях, если её запросят',plan:'поэтажный план — ГУП «ГУИОН»',debt:'УК или расчётный центр (в Санкт-Петербурге — ВЦКП)',orgs:['Отдел МВД или уполномоченные организации','УК или ТСЖ','ГУП «ГУИОН»','МФЦ']};}
 SCR.reg9={st:-13,t:'Справка о зарегистрированных',i:'Где взять · '+'по вашему городу',b:()=>{A.reg9=A.reg9||A.reg||'Санкт-Петербург';return `
  <div class="f"><div class="lbl">Ваш город</div>${chips('reg9',[['Санкт-Петербург','Санкт-Петербург'],['Ленинградская область','Ленобласть'],['Москва','Москва']])}</div>
  ${A.reg9==='Москва'?`<div class="card"><b>Москва</b><br>Единый жилищный документ (ЕЖД) или выписка из домовой книги — на mos.ru: «Получение информации жилищного учёта». Бесплатно, 1 рабочий день, электронный документ с QR-кодом. ${T('t-any','mos.ru')}<br>Бумажный — МФЦ «Мои документы». Архивные сведения до 2007 года — Центральный государственный архив Москвы.</div>`:A.reg9==='Ленинградская область'?`<div class="card"><b>Ленинградская область</b><br>Справку о зарегистрированных выдаёт управляющая компания, администрация поселения или МФЦ. Где именно в вашем доме — уточните заранее по телефону.</div>`:`<div class="card"><b>Санкт-Петербург · что запросить</b><br>Основной документ — справка о зарегистрированных по <b>форме 9</b>. Архивную справку (<b>архивная форма 9</b> или <b>форма 12</b>) берут, если попросит покупатель. Сроки зависят от отдела: где-то архивную форму 9 выдают сразу, а форму 12 — через несколько дней, где-то наоборот. Уточните в своём отделе заранее.<br>Там же — <b>форма 7</b> (характеристика жилого помещения): для ипотеки, оценки объекта и в других случаях, если её запросят.</div>
  <div class="card"><b>Где</b><br><b>Дом обслуживает ГКУ «Жилищное агентство» района</b> (обычно дома Жилкомсервисов) — уполномоченная организация по регистрационному учёту ${T('t-any','gu.spb.ru')}<br><b>Дом у частной УК или ТСЖ</b> — эта УК или ТСЖ ${T('t-any','gov.spb.ru')}<br><b>Отдел МВД по вопросам миграции</b> — уточните заранее, выдаёт ли он нужную справку<br><b>Электронно</b> — на gu.spb.ru только для государственного жилищного фонда.<br><b>МФЦ</b> — уточните по телефону 122.</div>`}
- <div class="hint">Банки и покупатели обычно просят свежую справку — заказывайте ближе к сделке ⚠.</div>`},next:()=>'s2c'};
+ <div class="hint">Банки и покупатели обычно просят свежую справку — заказывайте ближе к сделке.</div>`},next:()=>'s2c'};
 function addrOpen(){return A.addrOpen||withS()}
 function orgList(list){return `<div class="f"><div class="lbl">Куда идти</div>${list.map(n=>`<div class="sl"><span class="ic">🏢</span><span class="nm">${n}${addrOpen()?`<br><span class="hint">адрес, часы, как добраться ${T('t-mfc','данные из API')}</span>`:''}</span></div>`).join('')}
- ${addrOpen()?`<div class="hint">${withS()?'Адреса включены в агентский договор.':'Адреса открыты.'}</div>`:`<div class="hint">Адрес, часы и как добраться — найдите сами. Обычно 10–20 минут на организацию ⚠ оценка; здесь их ${list.length}.</div>
+ ${addrOpen()?`<div class="hint">${withS()?'Адреса включены в агентский договор.':'Адреса открыты.'}</div>`:`<div class="hint">Адрес, часы и как добраться — найдите сами. Обычно 10–20 минут на организацию; здесь их ${list.length}.</div>
  <div class="row" style="margin-top:4px"><button class="btn ghost" style="padding:6px;font-size:11.5px" onclick="A.ctx='открыть адреса организаций';A.sent=0;go('cb')">Показать адреса после звонка в Ситиус</button><button class="btn ghost" style="padding:6px;font-size:11.5px" onclick="go('addr')">Другие способы</button></div>`}</div>`}
 SCR.addr={st:-14,t:'Адреса организаций',i:'Готовые адреса, часы и маршрут',b:()=>`
  <div class="card"><b>Что откроется</b><br>Для каждой организации в вашем пути: адрес, часы работы, телефон, запись и как добраться. Без этого всё то же можно найти самостоятельно.</div>
- <div class="opt" style="display:block;cursor:pointer" onclick="A.ctx='открыть адреса организаций';A.sent=0;go('cb')"><b>Показать адреса после звонка в Ситиус · бесплатно</b><div class="hint">10–15 минут ⚠, ни к чему не обязывает.</div></div>
- <div class="opt" style="display:block;cursor:pointer" onclick="A.addrOpen=1;go('s2c')"><b>Разовая плата за путь сделки</b><div class="hint">Сумму определяет Ситиус ⚠ (в прототипе оплата не подключена). Если позже заключите агентский договор, мы зачтём её в стоимость.</div></div>
+ <div class="opt" style="display:block;cursor:pointer" onclick="A.ctx='открыть адреса организаций';A.sent=0;go('cb')"><b>Показать адреса после звонка в Ситиус · бесплатно</b><div class="hint">10–15 минут, ни к чему не обязывает.</div></div>
+ <div class="opt" style="display:block;cursor:pointer" onclick="A.addrOpen=1;go('s2c')"><b>Разовая плата за путь сделки</b><div class="hint">Сумму определяет Ситиус (в прототипе оплата не подключена). Если позже заключите агентский договор, мы зачтём её в стоимость.</div></div>
  <div class="opt" style="display:block"><b>С агентским договором — включено</b><div class="hint">Отдельно платить не нужно.</div></div>`,next:()=>'s2c'};
 const NBFIRST=`<div class="card"><b>Сначала нам, потом застройщику</b><br>Если думаете о покупке с Ситиусом, напишите нам до звонка или визита в отдел продаж. Застройщик закрепляет покупателя за тем, кто обратился первым. Агент может получить лучшую цену и более интересный объект, чем покупатель без агента, а для вас его работа при покупке новостройки бесплатна. Если вы уже связались с застройщиком, в этом ЖК агент может не суметь помочь.<div class="row" style="margin-top:5px"><a class="btn ghost" style="text-align:center;text-decoration:none;padding:6px;font-size:11.5px" href="tel:+79215725085">Позвонить</a><button class="btn ghost" style="padding:6px;font-size:11.5px" onclick="A.ctx='новостройка: до контакта с застройщиком';A.sent=0;go('cb')">Когда перезвонить</button></div></div>`;
 
@@ -778,27 +778,27 @@ const AGXN={6:'Агент знает, как будет застраиватьс
 10:'Агент видел много приёмок и знает типичные недостатки новостроек, что фиксировать в перечне и как не подписать акт раньше времени; помнит сроки по вычету.'};
 const lnk=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t} ↗</a>`;
 SCR.nb1={st:6,t:'Новостройка: ЖК и застройщик',i:'Этап 6 · Покупка в строящемся доме · 1/2',b:()=>`${whereB()}${NBFIRST}
- <div class="f"><div class="lbl">Подберите ЖК</div><div class="hint">Поиск с фильтром «новостройка» и вашим бюджетом: Циан — object_type=2 ✓; Домклик — раздел новостроек; Авито — фильтр новостроек задаётся на сайте ⚠.</div><button class="btn ghost" style="width:100%;padding:7px;margin-top:4px" onclick="A.ltype='new';go('live')">Открыть фильтры: новостройка</button>${mapRow()}</div>
+ <div class="f"><div class="lbl">Подберите ЖК</div><div class="hint">Поиск с фильтром «новостройка» и вашим бюджетом: Циан — object_type=2 ✓; Домклик — раздел новостроек; Авито — фильтр новостроек задаётся на сайте.</div><button class="btn ghost" style="width:100%;padding:7px;margin-top:4px" onclick="A.ltype='new';go('live')">Открыть фильтры: новостройка</button>${mapRow()}</div>
  <div class="f"><div class="lbl">Проверка застройщика и дома</div>
  ${ck('nb_a','Проект и проектная декларация, разрешение на строительство, ход стройки',T('t-any','наш.дом.рф (ЕИСЖС) · '+lnk('https://наш.дом.рф','открыть')))}
- ${ck('nb_b','Плановый срок ввода и история переносов по другим домам застройщика',T('t-any','наш.дом.рф · ⚠ сравните с декларацией'))}
+ ${ck('nb_b','Плановый срок ввода и история переносов по другим домам застройщика',T('t-any','наш.дом.рф, сравните с декларацией'))}
  ${ck('nb_c','Суды и банкротство застройщика',T('t-any',lnk('https://kad.arbitr.ru','kad.arbitr.ru')+' · '+lnk('https://bankrot.fedresurs.ru','Федресурс')))}
  ${ck('nb_d','Юрлицо застройщика (специализированный застройщик), руководители',T('t-any',lnk('https://egrul.nalog.ru','ЕГРЮЛ')))}</div>
- <div class="f"><div class="lbl">Ипотека от застройщика и банков-партнёров</div><div class="hint">Семейная ипотека: с 01.02.2026 оба супруга — созаёмщики, одна льготная ипотека на семью (Минфин). Лимиты и ставки по региону и числу детей — проверьте на дом.рф и в банке ⚠. «Субсидированные» ставки застройщика часто означают более высокую цену квартиры — сравните цену при 100% оплате ⚠.</div></div>`,next:()=>'nb2'};
+ <div class="f"><div class="lbl">Ипотека от застройщика и банков-партнёров</div><div class="hint">Семейная ипотека: с 01.02.2026 оба супруга — созаёмщики, одна льготная ипотека на семью (Минфин). Лимиты и ставки по региону и числу детей — проверьте на дом.рф и в банке. «Субсидированные» ставки застройщика часто означают более высокую цену квартиры — сравните цену при 100% оплате.</div></div>`,next:()=>'nb2'};
 SCR.nb2={st:6,t:'Продажа и новостройка: как совместить',i:'Этап 6 · Покупка в строящемся доме · 2/2',b:()=>`
- <div class="f"><div class="lbl">Порядок сделок</div>${chips('nbord',[['salefirst','Сначала продаю, потом ДДУ'],['sync','Бронь, затем продажа и ДДУ рядом'],['tradein','Trade-in / рассрочка застройщика ⚠']])}
- <div class="hint">${{salefirst:'Деньги от продажи есть до ДДУ — бюджет точный. Нужно жильё до получения ключей.',sync:'Бронь обычно платная и короткая ⚠ (условия у застройщика). Срок брони должен покрыть выход на сделку по продаже.',tradein:'Условия у каждого застройщика свои: оценка вашей квартиры, сроки, доплата ⚠ — сравните с продажей самостоятельно.'}[A.nbord]||'Выберите порядок — покажем, что важно.'}</div></div>
- <div class="f"><div class="lbl">Где жить до ключей</div>${chips('nblive',[['rent','Аренда'],['stay','Остаюсь в проданной по договорённости'],['family','У родственников']])}<div class="hint">Ключи — только после ввода дома и передаточного акта; срок в ДДУ, переносы возможны ⚠.</div>${A.nblive==='rent'?`<div class="card" style="margin-top:5px">Ситиус подберёт жильё на время до ключей и будет рядом, пока вы снимаете и когда съезжаете.<button class="btn ghost" style="width:100%;padding:7px;margin-top:5px" onclick="A.ctx='аренда до ключей';A.sent=0;go('cb')">Нужна помощь с арендой</button></div>`:''}</div>
- <div class="f"><div class="lbl">Бюджет</div><div class="hint">${budgetFormula()?capF(budgetFormula())+'. ':'Бюджет — из того, что вы указали: продажа, свои деньги, ипотека. '}Поиск от бюджета −1 млн до +10%. Цена у застройщика может зависеть от способа оплаты ⚠.</div></div>`,next:()=>{done.add(6);return 'path'}};
+ <div class="f"><div class="lbl">Порядок сделок</div>${chips('nbord',[['salefirst','Сначала продаю, потом ДДУ'],['sync','Бронь, затем продажа и ДДУ рядом'],['tradein','Trade-in / рассрочка застройщика']])}
+ <div class="hint">${{salefirst:'Деньги от продажи есть до ДДУ — бюджет точный. Нужно жильё до получения ключей.',sync:'Бронь обычно платная и короткая (условия у застройщика). Срок брони должен покрыть выход на сделку по продаже.',tradein:'Условия у каждого застройщика свои: оценка вашей квартиры, сроки, доплата — сравните с продажей самостоятельно.'}[A.nbord]||'Выберите порядок — покажем, что важно.'}</div></div>
+ <div class="f"><div class="lbl">Где жить до ключей</div>${chips('nblive',[['rent','Аренда'],['stay','Остаюсь в проданной по договорённости'],['family','У родственников']])}<div class="hint">Ключи — только после ввода дома и передаточного акта; срок в ДДУ, переносы возможны.</div>${A.nblive==='rent'?`<div class="card" style="margin-top:5px">Ситиус подберёт жильё на время до ключей и будет рядом, пока вы снимаете и когда съезжаете.<button class="btn ghost" style="width:100%;padding:7px;margin-top:5px" onclick="A.ctx='аренда до ключей';A.sent=0;go('cb')">Нужна помощь с арендой</button></div>`:''}</div>
+ <div class="f"><div class="lbl">Бюджет</div><div class="hint">${budgetFormula()?capF(budgetFormula())+'. ':'Бюджет — из того, что вы указали: продажа, свои деньги, ипотека. '}Поиск от бюджета −1 млн до +10%. Цена у застройщика может зависеть от способа оплаты.</div></div>`,next:()=>{done.add(6);return 'path'}};
 SCR.nb3={st:9,t:'Бронь, ДДУ и эскроу',i:'Этап 9 · Договор и расчёт · новостройка',b:()=>`${A.mode==='sitius'?'':NBFIRST.replace('Сначала нам, потом застройщику','До брони — сначала нам')}
- ${ck('nb_e','Бронь: срок, стоимость, возвратность — письменно',T('t-warn','условия застройщика ⚠'))}
+ ${ck('nb_e','Бронь: срок, стоимость, возвратность — письменно',T('t-warn','условия застройщика'))}
  ${ck('nb_f','ДДУ: объект, площадь и допустимое отклонение, цена, срок передачи, гарантия, неустойка',T('t-own','вы · 214-ФЗ'))}
  ${ck('nb_g','Регистрация ДДУ в Росреестре: договор заключён с момента регистрации',T('t-any','ч. 3 ст. 4 214-ФЗ · 7 раб. дней первый ДДУ, 5 — последующие, 3 — последующие электронно (ст. 16 218-ФЗ)'))}
  ${ck('nb_h','Оплата на эскроу-счёт в банке после регистрации; застройщик получит деньги после ввода дома',T('t-bank','банк · ст. 15.4 214-ФЗ'))}
  ${ck('nb_i','Ипотека: ДДУ в залоге у банка, график — с даты выдачи',T('t-bank','банк'))}
  <div class="hint">Далее — договор продажи вашей квартиры и безопасный расчёт (СБР или аккредитив).</div>`,next:()=>'s9'};
 SCR.nb4={st:10,t:'Приёмка, ключи, собственность',i:'Этап 10 · новостройка',b:()=>`
- ${ck('nb_j','Сообщение застройщика о завершении и готовности к передаче — проверьте срок явки',T('t-any','ст. 8 214-ФЗ ⚠ сроки по договору'))}
+ ${ck('nb_j','Сообщение застройщика о завершении и готовности к передаче — проверьте срок явки',T('t-any','ст. 8 214-ФЗ, сроки по договору'))}
  ${ck('nb_k','Осмотр: перечень недостатков письменно; при существенных — не подписывать акт до устранения',T('t-own','вы или специалист по приёмке — платно'))}
  ${ck('nb_l','Передаточный акт и ключи',T('t-any','застройщик'))}
  ${ck('nb_m','Регистрация собственности: часто подаёт застройщик; можно самим — МФЦ или Госуслуги',T('t-any','7 раб. дней · ст. 16 218-ФЗ'))}
@@ -823,10 +823,10 @@ function priceEst(){const ppm=compsPPM();
 const r10=v=>fmt(Math.round(v/10000)*10000);const num=v=>+String(v||'').replace(/\D/g,'')||0;
 SCR.sum={st:-7,t:'Ваш реалистичный вариант',i:'Итог этапов 0–1 · ориентир, не оферта',b:()=>{const pe=sells()?priceEst():null;const t=workTotals();
  const bud=budget();const L=STAGES.filter(s=>s.show()&&!done.has(s.n));
- return `${sells()?`<div class="f"><div class="lbl">Вы можете получить за ${sObjs().length>1?'свои объекты':'свою '+objWord(1)}</div><div class="big">${pe?r10(pe.fast)+' – '+r10(pe.max):'—'}</div><div class="hint">${pe?'По вашим аналогам и поправкам; цена сделки обычно ниже цены объявления. Ориентир ⚠, не оценка.':'Заполните аналоги на этапе 1.'}</div></div>`:''}
+ return `${sells()?`<div class="f"><div class="lbl">Вы можете получить за ${sObjs().length>1?'свои объекты':'свою '+objWord(1)}</div><div class="big">${pe?r10(pe.fast)+' – '+r10(pe.max):'—'}</div><div class="hint">${pe?'По вашим аналогам и поправкам; цена сделки обычно ниже цены объявления. Ориентир, не оценка.':'Заполните аналоги на этапе 1.'}</div></div>`:''}
  ${buys()?`<div class="f"><div class="lbl">Бюджет на покупку</div><div class="row mut" style="font-size:10.5px"><span>Свои деньги, ₽</span><span>Одобренная ипотека, ₽</span></div><div class="row">${inp('own','0')}${inp('mortsum','0')}</div><div class="big" style="margin-top:4px">${bud?mln(buyRange(bud)[0]).replace(' млн','')+'–'+mln(buyRange(bud)[1]):'—'}</div><div class="hint">${budgetFormula()?'Расчёт: '+budgetFormula()+'. ':''}От бюджета −1 млн до +10% — запас на торг.</div></div>`:''}
  ${buys()?`<div class="f"><div class="lbl">Объекты под ваш бюджет</div><div class="hint">Откроем поиск на площадках: ${bud?'от бюджета −1 млн до +10%':'—'}, ваши районы и комнаты. Диапазон можно изменить.</div><button class="btn ghost" style="width:100%;padding:7px;margin-top:4px" onclick="A.pcenter='';A.pman=0;go('links')">Смотреть на Циане · Авито · Домклике</button></div>`:''}
- <div class="f"><div class="lbl">Что впереди · ${plw(L.length,'этап','этапа','этапов')} · ${wk(t.dmin)}–${wk(t.dmax)} ⚠</div><div class="hint">${L.map(s=>dispNo(s.n)+'. '+s.t).join(' · ')}</div><div class="hint" style="margin-top:3px">Сами: ${plw(t.st,'шаг','шага','шагов')}, ${plw(t.dc,'документ','документа','документов')}, ${plw(t.vs,'визит','визита','визитов')}. <a href="#" onclick="go('work');return false">Подробнее</a></div></div>
+ <div class="f"><div class="lbl">Что впереди · ${plw(L.length,'этап','этапа','этапов')} · ${wk(t.dmin)}–${wk(t.dmax)}</div><div class="hint">${L.map(s=>dispNo(s.n)+'. '+s.t).join(' · ')}</div><div class="hint" style="margin-top:3px">Сами: ${plw(t.st,'шаг','шага','шагов')}, ${plw(t.dc,'документ','документа','документов')}, ${plw(t.vs,'визит','визита','визитов')}. <a href="#" onclick="go('work');return false">Подробнее</a></div></div>
  <div class="row"><button class="btn primary" style="padding:8px;font-size:12.5px" onclick="go('path')">Продолжить самостоятельно</button><button class="btn ghost" style="padding:8px;font-size:12.5px" onclick="A.ctx='мой вариант';A.sent=0;go('agent')">Передать Ситиусу</button></div>`},next:()=>'path'};
 
 // ---------- рендер
@@ -894,7 +894,7 @@ function bRows(o){oNorm(o);const now=new Date();const mk=(b,d,x)=>{const min=A.k
  if(D.some(x=>!x[1]))return [mk(o.acqs[0],null,{mode})];D.sort((a,c)=>a[1]-c[1]);const [b,d]=mode==='merge'?D[0]:D[D.length-1];return [mk(b,d,{mode,raw:o.ad[b]})]}
 function allRows(){const R=[];sObjs().forEach((o,j)=>bRows(o).forEach(r=>R.push(Object.assign(r,{j}))));return R}
 const yw=n=>n===3?'года':'лет';
-function taxLines(){const R=allRows(),mu=sObjs().length>1;const dt=r=>/^\d{4}$/.test(String(r.raw||''))?r.raw+' г.':r.d.toLocaleDateString('ru-RU');return R.map(r=>`${mu?vLab(r.j)+', ':''}${r.mode?(r.mode==='merge'?'доли объединены — по общему правилу срок считается с более ранней доли':'доля выделена или разделена — по общему правилу срок считается с более поздней даты')+(r.d?' ('+ACQN[r.b]+', '+dt(r)+')':''):ACQN[r.b]}: ${r.yrs===null?'укажите даты':r.min===0?'срок не нужен при условиях ⚠':r.ok?'срок '+r.min+' '+yw(r.min)+' прошёл, налога по общему правилу нет':'срок '+r.min+' '+yw(r.min)+' истекает '+r.till.toLocaleDateString('ru-RU')+', до этого может быть налог'+(r.b==='inh'?' (можно уменьшить вычетом 1 млн ₽ или расходами наследодателя)':'')}`).join('; ')+'.'}
+function taxLines(){const R=allRows(),mu=sObjs().length>1;const dt=r=>/^\d{4}$/.test(String(r.raw||''))?r.raw+' г.':r.d.toLocaleDateString('ru-RU');return R.map(r=>`${mu?vLab(r.j)+', ':''}${r.mode?(r.mode==='merge'?'доли объединены — по общему правилу срок считается с более ранней доли':'доля выделена или разделена — по общему правилу срок считается с более поздней даты')+(r.d?' ('+ACQN[r.b]+', '+dt(r)+')':''):ACQN[r.b]}: ${r.yrs===null?'укажите даты':r.min===0?'срок не нужен при условиях':r.ok?'срок '+r.min+' '+yw(r.min)+' прошёл, налога по общему правилу нет':'срок '+r.min+' '+yw(r.min)+' истекает '+r.till.toLocaleDateString('ru-RU')+', до этого может быть налог'+(r.b==='inh'?' (можно уменьшить вычетом 1 млн ₽ или расходами наследодателя)':'')}`).join('; ')+'.'}
 function taxFrac(){return 1}
 const NOTAX='По общему правилу налога с продажи не будет: вы владеете дольше минимального срока (ст. 217.1 НК РФ). Исключение возможно, если объект использовался в предпринимательской деятельности, например сдавался в аренду индивидуальным предпринимателем. В таком случае лучше уточнить у налогового специалиста.';
 function taxHint(where){const R=allRows();let txt;
@@ -922,14 +922,14 @@ window.__autoupd=(()=>{try{return !!sessionStorage.getItem('sitius-autoupd')}cat
  /* 23.11 n27: заставка и при восстановлении сохранённого прогресса держится 4 с (тап пропускает) */})();
 // ---------- пояснения к тегам
 function tipText(c,t){const s=String(t||'').replace(/<[^>]+>/g,'');
- if(c==='t-warn'||/^требует проверки/.test(s))return 'Это нужно проверить: в прототипе такие места отмечены ⚠, данные уточняются.';
- if(/^авто$/.test(s))return 'Приложение проверит само по выписке ЕГРН. В прототипе — пример ⚠.';
+ if(c==='t-warn'||/^требует проверки/.test(s))return 'Это нужно уточнить заранее.';
+ if(/^авто$/.test(s))return 'Приложение проверит само по выписке ЕГРН. В прототипе это пример.';
  if(/^человек$|юрист/.test(s))return 'Это не проверить по ссылке: нужны справки, архивы и документы. Делаете вы сами или юрист.';
  if(/зависят/.test(s))return 'Сначала выясните это: от ответа зависит, какие пункты ниже относятся к вам.';
  if(/^Ситиус/.test(s))return 'Это делает Ситиус по агентскому договору.';
- if(/данные из API/.test(s))return 'Адрес, часы и маршрут подгружаются из справочника организаций ⚠.';
+ if(/данные из API/.test(s))return 'Адрес, часы и маршрут подгружаются из справочника организаций.';
  if(/ст\.|п\. \d|ч\. \d|ФЗ|ГК РФ|ЖК РФ|НК РФ|СК РФ/.test(s))return 'Ссылка на закон. Пригодится в разговоре с банком, нотариусом, МФЦ или другой стороной; отдельно делать ничего не нужно.';
- if(/автоматически|загружаем/.test(s))return 'Приложение получит эти данные само, без вашего участия. В прототипе — пример ⚠.';
+ if(/автоматически|загружаем/.test(s))return 'Приложение получит эти данные само, без вашего участия. В прототипе это пример.';
  if(/собственник/.test(s))return 'Сделать это может только собственник: документ выдают ему или его представителю по доверенности.';
  if(/продавец/.test(s))return 'Это делает продавец. Попросите у него документ или копию.';
  if(/нотариус/.test(s))return 'Делается у нотариуса: нужна запись, услуги платные по тарифу нотариуса.';
@@ -972,9 +972,9 @@ function compsPPM(){const C=A.comps?A.comps.filter(c=>c.on):[1,2,3,4].map(i=>({p
 function demoAds(){const [lo,hi]=pRange();const typ=hBuy()?'house':A.ltype==='room'?'room':'flat';const W=(A.dist&&A.dist.length?A.dist:[cityB()||regB()]);
  const mid=lo&&hi?(lo+hi)/2:(typ==='room'?2600000:typ==='house'?6500000:8500000);const nm={room:'Комната в коммунальной квартире',house:'Дом с участком',flat:A.ltype==='new'?'Квартира в новостройке':'Квартира'}[typ];
  const L=[[.9,'Циан',typ==='room'?16:typ==='house'?85:44],[.97,'Авито',typ==='room'?19:typ==='house'?110:52],[1.02,'Домклик',typ==='room'?14:typ==='house'?96:47],[1.07,'Циан',typ==='room'?21:typ==='house'?130:58]].map(([f,src,a],k)=>({k,src,a,p:Math.round(mid*f/10000)*10000,w:W[k%W.length]}));
- const F=A.flist||[];return `<div class="f"><div class="lbl">Подходящие объявления · в приложении</div>${T('t-warn','демо-данные прототипа ⚠')}
+ const F=A.flist||[];return `<div class="f"><div class="lbl">Подходящие объявления · в приложении</div>${T('t-warn','демо-данные прототипа')}
  ${L.map(o=>{const n=`${nm}, ${o.a} м² · ${o.w} · ${fmt(o.p)}`;const inF=F.some(x=>x.n&&x.n.startsWith(n));return `<div class="sl"><span class="nm">${nm}, ${o.a} м²<br><span class="hint">${o.w} · ${fmt(o.p)} · ${o.src}</span></span><button class="btn ghost" style="flex:0 0 auto;padding:5px 9px;font-size:11.5px" ${inF?'disabled':''} onclick="favAd('${n.replace(/'/g,'')}')">${inF?'В избранном':'В избранное'}</button></div>`}).join('')}
- <div class="hint">В приложении здесь будут объявления по вашим фильтрам с площадок, которые дают доступ к данным ⚠.</div></div>`}
+ <div class="hint">В приложении здесь будут объявления по вашим фильтрам с площадок, которые дают доступ к данным.</div></div>`}
 function favAd(n){A.flist=[...(A.flist||[]),{u:'',n:n+' (демо)'}];show(cur,true)}
 function boBlock(){const B=A.bo||[];const LT=[['sec','Квартира, вторичка'],['room','Комната'],['new','Новостройка'],['house','Дом, дача, участок']];
  return `<div class="f">${B.map((o,k)=>`<div class="lbl" style="margin-top:4px">Покупка ${k+2}</div><div class="chips">${LT.map(([v,t])=>`<span class="${o.lt===v?'on':''}" onclick="A.bo[${k}].lt='${v}';show(cur,true)">${t}</span>`).join('')}</div><a href="#" class="s gld" style="font-size:12px" onclick="A.bo.splice(${k},1);if((A.bi||0)>0){A.ltype=A.lt0||A.ltype;A.bi=0}show(cur,true);return false">Убрать покупку ${k+2}</a>`).join('')}
@@ -987,9 +987,9 @@ function setBuyObj(j){const i=A.bi||0;if(i===j)return;if(i===0)A.lt0=A.ltype;els
 function MORTDED(){return `<div class="f"><div class="lbl">Ипотека · вычет по процентам${A.mort?' · у вас ипотека':''}</div><div class="hint">${mortDedText()} возвращают НДФЛ за годы, когда вы платили проценты и налог.</div>
  ${ck('ip1','Справка банка об уплаченных процентах за год')}${ck('ip2','Кредитный договор')}${ck('ip3','Документы на жильё: выписка ЕГРН, договор купли-продажи, платёжные документы')}${ck('ip4','Подать: в личном кабинете ФНС или через Госуслуги — декларация 3-НДФЛ или упрощённый порядок, если банк передаёт данные в ФНС; либо через работодателя')}</div>`}
 // ---------- этап 9: где подписать и подать
-const SIGN={bank:['В банке · СБР или аккредитив','Подписание — в офисе банка, где открыты безопасные расчёты или аккредитив. Документы на регистрацию банк часто подаёт в Росреестр электронно, тогда в МФЦ идти не нужно ⚠ уточните в банке.',['Паспорта всех сторон','Договор купли-продажи — проект банк проверяет заранее','Согласия, если нужны: супруга (не нужно, если по брачному договору объект принадлежит продавцу), опеки, банка-залогодержателя и другие — в зависимости от вашей сделки','Реквизиты счёта продавца'],'Все продавцы и покупатели или их представители по нотариальной доверенности.','Покупатель заранее пополняет СБР или открывает аккредитив; продавец получает деньги после регистрации перехода права.'],
- mort:['В банке покупателя · ипотека','Сделка — в офисе банка, который выдаёт покупателю ипотеку. Банк назначает дату, заранее проверяет договор и часто сам подаёт документы на регистрацию электронно ⚠.',['Паспорта всех сторон','Договор купли-продажи по форме банка','Отчёт об оценке — его заказывает покупатель','Согласия, если нужны; справка о зарегистрированных — если просит банк'],'Продавцы, покупатели и сотрудник банка.','Кредит и первый взнос поступают продавцу через СБР или аккредитив после регистрации. Если продаваемый объект в ипотеке — заранее согласуйте с банком продавца погашение остатка долга.'],
- cell:['Банк или депозитарий · сейфовая ячейка','Ячейку арендуют в банке или частном депозитарии. Договор подписывают там же или заранее, затем подают документы в МФЦ.',['Паспорта всех сторон','Договор аренды ячейки с условиями доступа: продавцу — после регистрации, по выписке ЕГРН','Договор купли-продажи','Согласия, если нужны'],'Покупатель и продавец — при закладке денег; в МФЦ — все стороны.','Покупатель закладывает наличные при продавце; пересчёт и проверку купюр делает банк по своему тарифу ⚠. Доступ продавца — по условиям договора аренды ячейки.'],
+const SIGN={bank:['В банке · СБР или аккредитив','Подписание — в офисе банка, где открыты безопасные расчёты или аккредитив. Документы на регистрацию банк часто подаёт в Росреестр электронно, тогда в МФЦ идти не нужно — уточните в банке.',['Паспорта всех сторон','Договор купли-продажи — проект банк проверяет заранее','Согласия, если нужны: супруга (не нужно, если по брачному договору объект принадлежит продавцу), опеки, банка-залогодержателя и другие — в зависимости от вашей сделки','Реквизиты счёта продавца'],'Все продавцы и покупатели или их представители по нотариальной доверенности.','Покупатель заранее пополняет СБР или открывает аккредитив; продавец получает деньги после регистрации перехода права.'],
+ mort:['В банке покупателя · ипотека','Сделка — в офисе банка, который выдаёт покупателю ипотеку. Банк назначает дату, заранее проверяет договор и часто сам подаёт документы на регистрацию электронно.',['Паспорта всех сторон','Договор купли-продажи по форме банка','Отчёт об оценке — его заказывает покупатель','Согласия, если нужны; справка о зарегистрированных — если просит банк'],'Продавцы, покупатели и сотрудник банка.','Кредит и первый взнос поступают продавцу через СБР или аккредитив после регистрации. Если продаваемый объект в ипотеке — заранее согласуйте с банком продавца погашение остатка долга.'],
+ cell:['Банк или депозитарий · сейфовая ячейка','Ячейку арендуют в банке или частном депозитарии. Договор подписывают там же или заранее, затем подают документы в МФЦ.',['Паспорта всех сторон','Договор аренды ячейки с условиями доступа: продавцу — после регистрации, по выписке ЕГРН','Договор купли-продажи','Согласия, если нужны'],'Покупатель и продавец — при закладке денег; в МФЦ — все стороны.','Покупатель закладывает наличные при продавце; пересчёт и проверку купюр делает банк по своему тарифу. Доступ продавца — по условиям договора аренды ячейки.'],
  not:['У нотариуса · депозит или нотариальная сделка','Подписание у нотариуса. Нотариус сам подаёт документы в Росреестр электронно и может хранить деньги на депозите до регистрации.',['Паспорта всех сторон','Документы-основания и выписка ЕГРН','Согласия, если нужны: супруга (не нужно, если по брачному договору объект принадлежит продавцу), опеки и другие — в зависимости от вашей сделки','Полный список скажет нотариус при записи'],'Все собственники лично или по нотариальной доверенности.','Покупатель вносит деньги на депозит нотариуса; нотариус перечисляет их продавцу после регистрации. Услуги — по тарифу нотариуса.'],
  mfc:['В МФЦ · без банка','Договор в простой письменной форме подписываете сами и подаёте в МФЦ по предварительной записи.',['Паспорта всех сторон','Договор купли-продажи в нужном числе экземпляров','Согласия, если нужны','Госпошлина — оплачивает покупатель, реквизиты дадут в МФЦ'],'Все продавцы и покупатели или их представители по нотариальной доверенности.','Если без банка — договоритесь письменно, когда и как передаются деньги, и оформите расписку. Безопаснее всё же СБР или аккредитив.'],
  ros:['Дистанционно · Госуслуги, два нотариуса или доверенность','','','','']};
@@ -1177,7 +1177,7 @@ function priceEst(){if(!sells())return null;const V=vAll();if(!V.sum||V.E.some(e
 function vTabs(){const n=vN();if(n<2)return '';const c=vCur();return `<div class="f"><div class="lbl">Какой объект оцениваем · оценено ${vAll().done} из ${n}</div><div class="chips">${Array.from({length:n},(_,j)=>`<span class="${j===c?'on':''}" onclick="A.vi=${j};show(cur,true)">${vDone(j)?'✓ ':''}${vLab(j)}</span>`).join('')}</div></div>`}
 function vTotal(){const V=vAll();if(V.n<2)return '';return `<div class="card"><b>Все объекты вместе: ${V.sum&&V.done===V.n?fmt(V.sum):'ещё не оценено'}</b>${V.E.map(e=>`<br><span class="hint">${vLab(e.j)}: ${e.price?fmt(e.price)+(e.own?' · ваша цена':' · по аналогам'):'ещё не оценено'}</span>`).join('')}${A.goal==='alt'?'<br><span class="hint">Эта сумма идёт в бюджет покупки (за вычетом остатка долга по ипотеке).</span>':''}${V.sum&&V.done===V.n?taxNote(V.sum):''}</div>`}
 SCR.s1a={st:1,t:'Откуда берём цену',i:'Этап 1 · Оценка · 1/3',b:()=>{const j=vCur(),o=OB(j),mu=vN()>1;const has=(o.same==='y'?A.addr:o.addr)||o.area;
- return `${vTabs()}<div class="card"><b>Онлайн-оценки</b> — Домклик, Циан «Мой дом», Авито. Откройте сервис, вставьте адрес и площадь и перенесите цифру сюда.${mu?' Каждый объект оценивается отдельно — переключайте вверху.':''} ${T('t-warn','адрес в ссылке сайты не принимают ⚠')}</div>
+ return `${vTabs()}<div class="card"><b>Онлайн-оценки</b> — Домклик, Циан «Мой дом», Авито. Откройте сервис, вставьте адрес и площадь и перенесите цифру сюда.${mu?' Каждый объект оценивается отдельно — переключайте вверху.':''} ${T('t-warn','адрес в ссылке сайты не принимают')}</div>
  <div class="f"><div class="lbl">${mu?vLab(j)+' · '+sLocLine(j):'Ваш объект для оценки'}</div>${has?`<div class="row"><input readonly aria-label="Адрес и площадь" value="${hq(objLineV(j))}"><button class="btn ghost" style="flex:0 0 auto;padding:6px 10px;font-size:12px" onclick="cpObj(this,${j})">Скопировать</button></div><div class="hint">При переходе на сайт адрес и площадь${vRoomNo(j)?' этой комнаты':''} копируются — вставьте их в поле поиска.</div>`:`<div class="hint">Укажите адрес и площадь на этапе 0 — подставим их сюда.</div>`}</div>
  <div class="row" style="margin-bottom:8px">${VAL.map(([n,u])=>`<a class="btn ghost" style="text-align:center;text-decoration:none;padding:7px 4px;font-size:12px" target="_blank" rel="noopener" href="${u}" onclick="cpObj(null,${j})">${n} ↗</a>`).join('')}</div>
  <div class="row">${[['e1','Домклик'],['e2','Циан'],['e3','Авито']].map(([k,n])=>`<div class="f"><div class="lbl">${n}</div>${j?inpO(j,k,'₽'):inp(k,'₽')}</div>`).join('')}</div>
@@ -1185,19 +1185,19 @@ SCR.s1a={st:1,t:'Откуда берём цену',i:'Этап 1 · Оценка
  <div class="card"><b>Кадастровая стоимость</b> — выписка ЕГРН бесплатно ${T('t-any','автоматически по кадастровому номеру')}</div>${vTotal()}`},next:()=>'s1b'};
 SCR.s1b={st:1,get t(){if(vN()>1)return 'Похожие объявления';return 'Похожие '+(isHouse()?'дома и дачи':isRoomS()?'комнаты':'квартиры')+' рядом'},i:'Этап 1 · Оценка · 2/3',b:()=>{
  const j=vCur(),o=OB(j);const C=vComps(j);o.cseen=1;const on=C.filter(c=>c.on).length;const hs=o.otype==='house';
- return `${vTabs()}${vN()>1?`<div class="lbl">${vLab(j)} · ${sLocLine(j)}</div>`:''}<div class="hint" style="margin-bottom:6px">Мы подобрали похожие объявления: сначала ${hs?'то же направление и похожий участок':'тот же дом, затем микрорайон и район'}, площадь ±15 %. Уберите те, что не подходят, — цена посчитается по остальным.</div>${T('t-warn','демо-данные прототипа ⚠')}
+ return `${vTabs()}${vN()>1?`<div class="lbl">${vLab(j)} · ${sLocLine(j)}</div>`:''}<div class="hint" style="margin-bottom:6px">Мы подобрали похожие объявления: сначала ${hs?'то же направление и похожий участок':'тот же дом, затем микрорайон и район'}, площадь ±15 %. Уберите те, что не подходят, — цена посчитается по остальным.</div>${T('t-warn','демо-данные прототипа')}
  ${C.map((c,k)=>`<div class="sl comp${c.on?'':' off'}"><span class="nm" style="${c.on?'':'text-decoration:line-through'}"><b>${c.w}</b> · ${arS(c.a)} м² · ${fmt(num(c.p))}<br><span class="hint">${fmt(num(c.p)/(+String(c.a).replace(',','.')||1))}/м² · ${c.src}</span></span><button class="btn ghost" style="flex:0 0 auto;padding:5px 9px;font-size:11.5px" onclick="const c=OB(${j}).comps[${k}];c.on=!c.on;${j?'':'compsPush();'}show(cur,true)">${c.on?'Убрать':'Вернуть'}</button></div>`).join('')}
  <div class="hint">${on?'В расчёте: '+on+' из '+C.length+'.':'Оставьте хотя бы одно объявление или добавьте своё.'}</div>
  <div class="f" style="margin-top:6px"><div class="lbl">Своё объявление · если нашли лучше</div><div class="row">${inp('mp','цена, ₽')}${inp('ma','м²')}<button class="btn ghost" style="flex:0 0 auto;padding:6px 10px;font-size:12px" onclick="if(num(A.mp)&&parseFloat(String(A.ma||'').replace(',','.'))){OB(${j}).comps.push({w:'Ваше объявление',a:A.ma,p:A.mp,src:'добавлено вами',on:true});A.mp='';A.ma='';${j?'':'compsPush();'}show(cur,true)}else alert('Укажите цену и площадь')">Добавить</button></div></div>
  <button class="btn ghost" style="width:100%;padding:7px;margin-bottom:6px" onclick="A.lsale=${j};go('links')">Открыть похожие на площадках · ${hq(rgShort(sReg(j)))}</button>${vTotal()}`},next:()=>'s1c'};
 SCR.s1c={st:1,t:'Ваша цена и стратегия',i:'Этап 1 · Оценка · 3/3',b:()=>{const j=vCur(),e=vEst(j),mu=vN()>1;const V=vAll();const base=mu?(V.sum||NaN):(e.own||e.est);
  return `${vTabs()}<div class="f"><div class="lbl">Состояние</div>${chips('rep',[['none','Требует ремонта'],['cos','Косметика'],['good','Хороший ремонт']])}</div>
- <div class="f"><div class="lbl">${mu?vLab(j)+' · ':''}Медиана аналогов: ${fmt(e.med)}/м² · площадь ${arS(e.ar)} м²</div><div class="big">${fmt(e.est)}</div><div class="hint">Поправка на ремонт — условная (±5 %), ⚠ требует проверки на данных сделок</div>
+ <div class="f"><div class="lbl">${mu?vLab(j)+' · ':''}Медиана аналогов: ${fmt(e.med)}/м² · площадь ${arS(e.ar)} м²</div><div class="big">${fmt(e.est)}</div><div class="hint">Поправка на ремонт — условная (±5 %), уточните заранее</div>
  <div class="lbl" style="margin-top:6px">Ваша цена${mu?' за этот объект':''}, ₽ · если отличается</div>${j?`<input inputmode="numeric" placeholder="по аналогам: ${hq(sp(Math.round((e.est||0)/10000)*10000))}" value="${hq(OB(j).myp)}" oninput="OB(${j}).myp=this.value" onchange="show(cur,true)">`:`<input inputmode="numeric" placeholder="по аналогам: ${hq(sp(Math.round((e.est||0)/10000)*10000))}" value="${hq(A.myp)}" oninput="A.myp=this.value" onchange="show(cur,true)">`}</div>
  ${vTotal()}${taxHint('')}
  <div class="f"><div class="lbl">Стратегия цены${mu?' · все объекты вместе':''}</div>${chips('strat',[['fast','Быстро'],['mkt','По рынку'],['max','Максимум']])}
  <div class="row" style="font-size:11.5px"><span>Быстро: ${fmt(base*.97)}</span><span>Рынок: ${fmt(base)}</span><span>Макс.: ${fmt(base*1.05)}</span></div>
- <div class="hint">Сверьте с ценами сделок Росреестра: объявление обычно выше сделки. Коридор −3 % / +5 % и срок 2–3 недели — ⚠ требует проверки. Снижайте цену по плану, если мало звонков.</div></div>`},next:()=>{if(vN()>1&&vAll().done<vN()){const k=Array.from({length:vN()},(_,x)=>x).find(x=>!vDone(x));A.vi=k;return 's1a'}done.add(1);return 'sum'}};
+ <div class="hint">Сверьте с ценами сделок Росреестра: объявление обычно выше сделки. Коридор −3 % / +5 % и срок 2–3 недели — уточните заранее. Снижайте цену по плану, если мало звонков.</div></div>`},next:()=>{if(vN()>1&&vAll().done<vN()){const k=Array.from({length:vN()},(_,x)=>x).find(x=>!vDone(x));A.vi=k;return 's1a'}done.add(1);return 'sum'}};
 {const o=SCR.path.b;SCR.path.b=()=>{const h=o();if(!sells()||vN()<2)return h;const V=vAll();return h.replace(/(<div class="t" onclick="go\('s1a'\)">[^<]*<\/div>)/,`$1<div class="s">оценено ${V.done} из ${V.n}${V.sum?' · всего '+mln(V.sum):''}</div>`)}}
 // ---------- этап 3 · текст объявления по каждому объекту
 function genText(u){u=u||0;const F=A.feat||[],C=A.cond||[];const U=sUnits().length?sUnits():[[0]];const g=U[u]||[0],o=OB(g[0]);
@@ -1290,13 +1290,13 @@ function ordSummary(){const sb=SCR[A.oback]||{};const st=STAGES.find(x=>x.n===sb
  R.push(['Сейчас',(st?'Этап '+dispNo(st.n)+' · '+st.t+' · ':'')+(sb.t||'')]);return R}
 // ---------- куда идти: по региону каждого объекта
 function docCity(r){const R=r||sReg(0);if(['Санкт-Петербург','Ленинградская область','Москва'].includes(R)||!sells()&&!r&&!A.reg)return docCity0(R);
- return {reg:'справка о зарегистрированных — УК или ТСЖ, МФЦ; для частного дома — администрация поселения или МФЦ ⚠ уточните заранее',plan:'поэтажный план — БТИ или кадастровый инженер ⚠ уточните в своём регионе',debt:'УК, ТСЖ или расчётный центр',orgs:['МФЦ','УК или ТСЖ','БТИ региона ⚠']}}
+ return {reg:'справка о зарегистрированных — УК или ТСЖ, МФЦ; для частного дома — администрация поселения или МФЦ, уточните заранее',plan:'поэтажный план — БТИ или кадастровый инженер, уточните в своём регионе',debt:'УК, ТСЖ или расчётный центр',orgs:['МФЦ','УК или ТСЖ','БТИ региона']}}
 function sRegs(){return [...new Set(sObjs().map((o,j)=>sReg(j)))]}
 {const o=SCR.reg9.b;SCR.reg9.b=()=>{const base=['Санкт-Петербург','Ленинградская область','Москва'];const R=[...new Set([...sRegs(),...base])];if(!R.includes(A.reg9))A.reg9=sReg(0);
  const lab=r=>{const j=sObjs().findIndex((x,k)=>sReg(k)===r);return (r==='Ленинградская область'?'Ленобласть':r)+(j>=0&&sUnits().length>1?' · объект '+(uOf(j)+1):'')};
  const ch=`<div class="f"><div class="lbl">Где объект</div><div class="chips">${R.map(r=>`<span class="${A.reg9===r?'on':''}" onclick="A.reg9='${r}';show(cur,true)">${lab(r)}</span>`).join('')}</div></div>`;
  if(base.includes(A.reg9))return o().replace(/<div class="f"><div class="lbl">Ваш город<\/div>[\s\S]*?<\/div><\/div>/,ch);
- return ch+`<div class="card"><b>${A.reg9}</b><br>Справку о зарегистрированных обычно выдают управляющая компания или ТСЖ, а также МФЦ; для частного дома — администрация поселения или МФЦ. Где именно и в какой форме — уточните заранее по телефону ⚠.</div>`}}
+ return ch+`<div class="card"><b>${A.reg9}</b><br>Справку о зарегистрированных обычно выдают управляющая компания или ТСЖ, а также МФЦ; для частного дома — администрация поселения или МФЦ. Где именно и в какой форме — уточните заранее по телефону.</div>`}}
 {const o=SCR.s2c.b;SCR.s2c.b=()=>{const h=o();const R=sRegs();if(R.length<2)return h;
  let i=h.lastIndexOf('<div class="f p39-org"><div class="lbl">Куда идти</div>');
  if(i<0)i=h.lastIndexOf('<div class="f"><div class="lbl">Куда идти</div>');
@@ -1342,7 +1342,7 @@ SCR.sum.b=()=>{const t=workTotals();const L=STAGES.filter(s=>s.show()&&!done.has
  <div class="big" style="margin-top:4px">${bud?rngT(lo,hi):'—'}</div>
  <div class="hint">${A.goal==='alt'&&!ready?'Бюджет посчитаем после оценки всех объектов продажи. ':''}${bud&&budgetFormula()?'Расчёт: '+budgetFormula()+'. ':''}${bud?(bud<BSMALL?`Бюджет небольшой — ${fmt(Math.round(bud/1e4)*1e4)}: проверьте суммы выше — оценку, остаток долга, свои деньги и ипотеку. Ищем от −20 % до +10 % от бюджета.`:'От бюджета −1 млн до +10% — запас на торг.'):(A.goal==='alt'&&ready&&sDebt()&&saleIn()&&saleIn()<=sDebt()?'Остаток долга не меньше суммы продажи — на покупку из продажи ничего не остаётся. Проверьте цифры или добавьте свои деньги и ипотеку.':'')}</div></div>`:''}
  ${buys()?`<div class="f"><div class="lbl">Объекты под ваш бюджет</div><div class="hint">Откроем поиск на площадках: ${bud?rngT(lo,hi):'сначала бюджет'}, ваши районы и комнаты. Диапазон можно изменить.</div><button class="btn ghost" style="width:100%;padding:7px;margin-top:4px" ${bud?'':'disabled'} onclick="A.pcenter='';A.pman=0;go('links')">Смотреть на Циане · Авито · Домклике</button></div>`:''}
- <div class="f"><div class="lbl">Что впереди · ${plw(L.length,'этап','этапа','этапов')} · ${wk(t.dmin)}–${wk(t.dmax)} ⚠</div><div class="hint">${L.map(s=>dispNo(s.n)+'. '+s.t).join(' · ')}</div><div class="hint" style="margin-top:3px">Сами: ${plw(t.st,'шаг','шага','шагов')}, ${plw(t.dc,'документ','документа','документов')}, ${plw(t.vs,'визит','визита','визитов')}. <a href="#" onclick="go('work');return false">Подробнее</a></div></div>
+ <div class="f"><div class="lbl">Что впереди · ${plw(L.length,'этап','этапа','этапов')} · ${wk(t.dmin)}–${wk(t.dmax)}</div><div class="hint">${L.map(s=>dispNo(s.n)+'. '+s.t).join(' · ')}</div><div class="hint" style="margin-top:3px">Сами: ${plw(t.st,'шаг','шага','шагов')}, ${plw(t.dc,'документ','документа','документов')}, ${plw(t.vs,'визит','визита','визитов')}. <a href="#" onclick="go('work');return false">Подробнее</a></div></div>
  <div class="row"><button class="btn primary" style="padding:8px;font-size:12.5px" onclick="go('path')">Продолжить самостоятельно</button><button class="btn ghost" style="padding:8px;font-size:12.5px" onclick="A.ctx='мой вариант';A.sent=0;go('agent')">Передать Ситиусу</button></div>`};
 function budget(){if(!buys())return 0;if(A.goal==='alt'&&!vReady())return 0;const sv=saleIn();return Math.max(0,(sv?sv-sDebt():0))+num(A.own)+num(A.mortsum)}
 
@@ -1420,9 +1420,9 @@ function adSpec(j){const lt=bLt(j),reg=bReg(j),h=bGet(j,'hobj')||'house';
 function demoAds(){const j=bAct();const S=adSpec(j),W=adPlaces(j);const own=num(A.bbud);const bud=budget();let mid;
  if(A.pman){const [lo,hi]=pRange();mid=(lo+hi)/2}else mid=own||(bN()>1?S.typical:(bud||S.typical));
  const L=[[.9,'Циан'],[.97,'Авито'],[1.02,'Домклик'],[1.07,'Циан']].map(([f,src],k)=>({src,nm:S.mk(k),p:Math.round(mid*f/10000)*10000,w:W[k%W.length]}));
- const F=A.flist||[];return `<div class="f"><div class="lbl">Подходящие объявления · в приложении${bN()>1?' · покупка '+(j+1):''}</div>${T('t-warn','демо-данные прототипа ⚠')}
+ const F=A.flist||[];return `<div class="f"><div class="lbl">Подходящие объявления · в приложении${bN()>1?' · покупка '+(j+1):''}</div>${T('t-warn','демо-данные прототипа')}
  ${L.map(o=>{const n=`${o.nm} · ${o.w} · ${fmt(o.p)}`;const inF=F.some(x=>x.n&&x.n.startsWith(n));return `<div class="sl"><span class="nm">${o.nm}<br><span class="hint">${o.w} · ${fmt(o.p)} · ${o.src}</span></span><button class="btn ghost" style="flex:0 0 auto;padding:5px 9px;font-size:11.5px" ${inF?'disabled':''} onclick="favAd('${n.replace(/'/g,'')}')">${inF?'В избранном':'В избранное'}</button></div>`}).join('')}
- <div class="hint">Место, площадь${bLt(j)==='house'?', сотки':''} и цена — из параметров этой покупки. В приложении здесь будут объявления по вашим фильтрам с площадок, которые дают доступ к данным ⚠.</div></div>`}
+ <div class="hint">Место, площадь${bLt(j)==='house'?', сотки':''} и цена — из параметров этой покупки. В приложении здесь будут объявления по вашим фильтрам с площадок, которые дают доступ к данным.</div></div>`}
 // фильтры поиска для дома, дачи, участка — на экране «Объекты: ваши фильтры»
 {const o=SCR.live.b;SCR.live.b=()=>{let h=o();if(!(buys()&&A.ltype==='house'))return h;const j=bAct();
  const blk=`<div class="f"><div class="lbl">Дом, дача или участок · покупка ${j+1}</div>${houseB(j)}</div>`;
@@ -1478,7 +1478,7 @@ BF.push('hhwy','hhwyt');
  return {typical:S.typical,mk:k=>{const t=mk(k),h=H[k%H.length][0];const m=t.match(/, \d+ км (от КАД|от МКАД|от города)/);return m?t.replace(m[0],', '+h+m[0]):t+', '+h}}}}
 // ссылки: направление в подсказке у площадок
 function hwyNote(H,reg){if(!H.length)return '';const R=[...new Set(H.map(x=>x[1]).filter(Boolean))];
- return `<div class="card" style="font-size:11.5px"><b>Направление:</b> ${H.map(x=>x[0]).join(', ')}.${R.length?' Районы: '+R.join(', ')+'.':''} В ссылке направления нет — выберите его на сайте в фильтре по шоссе или району ⚠.</div>`}
+ return `<div class="card" style="font-size:11.5px"><b>Направление:</b> ${H.map(x=>x[0]).join(', ')}.${R.length?' Районы: '+R.join(', ')+'.':''} В ссылке направления нет — выберите его на сайте в фильтре по шоссе или району.</div>`}
 {const o=SCR.links.b;SCR.links.b=()=>{let h=o();
  if(A.lsale!=null&&sells()){const j=Math.min(A.lsale,vN()-1),ob=OB(j);if(ob.otype==='house'&&ob.ohwy){const L=hwyL(sReg(j));const x=L&&L.find(t=>t[0]===ob.ohwy);h+=hwyNote([[x?x[1]:ob.ohwy,x?x[2]:'']])}return h}
  if(buys()&&A.ltype==='house'){const n=hwyNote(bHwy(bAct()));const k=h.indexOf('<div class="f"><div class="lbl">Подходящие объявления');h=k>=0?h.slice(0,k)+n+h.slice(k):h+n}return h}}
@@ -1534,10 +1534,10 @@ const plw=(n,a,b,c)=>{const m=n%10,h=n%100;return n+' '+(m===1&&h!==11?a:m>=2&&m
 const dW=n=>plw(n,'день','дня','дней'),nW=n=>plw(n,'неделя','недели','недель');
 function spanW(a,b){const u=x=>x>=14||(x>=7&&x%7===0)?1:0;const v=x=>u(x)?Math.round(x/7):x;
  if(a===b)return u(a)?nW(v(a)):dW(a);if(u(a)===u(b))return v(a)+'–'+(u(b)?nW(v(b)):dW(v(b)));return (u(a)?nW(v(a)):dW(a))+' – '+(u(b)?nW(v(b)):dW(b))}
-function leftLine(st,dc,vs,a,b,warn){const P=[];if(st)P.push(plw(st,'шаг','шага','шагов'));if(dc)P.push(plw(dc,'документ','документа','документов'));P.push(vs?plw(vs,'визит','визита','визитов'):'без визитов');P.push(spanW(a,b)+(warn?' ⚠':''));return P.join(' · ')}
+function leftLine(st,dc,vs,a,b,warn){const P=[];if(st)P.push(plw(st,'шаг','шага','шагов'));if(dc)P.push(plw(dc,'документ','документа','документов'));P.push(vs?plw(vs,'визит','визита','визитов'):'без визитов');P.push(spanW(a,b));return P.join(' · ')}
 {const o=SCR.path.b;SCR.path.b=()=>{let h=o();
  h=h.replace(/осталось: (\d+) шаг\. · (\d+) док\. · (\d+) виз\. · ([^<]*?)(?=<\/div>)/g,(m,st,dc,vs,rest)=>{const w=/⚠/.test(rest);return 'осталось ' + leftLine(+st,+dc,+vs,...rngD(rest.replace(' ⚠','')),w)});
- const t=workTotals();h=h.replace(/Осталось сами: \d+ шаг[а-я]* · \d+ документ[а-я]* · \d+ визит[а-я]* · [^<]*? ⚠/,'Осталось сделать самим: '+leftLine(t.st,t.dc,t.vs,t.dmin,t.dmax,1));
+ const t=workTotals();h=h.replace(/Осталось сами: \d+ шаг[а-я]* · \d+ документ[а-я]* · \d+ визит[а-я]* · [^<]*?(?=\s*·\s*<a|\s*<a)/,'Осталось сделать самим: '+leftLine(t.st,t.dc,t.vs,t.dmin,t.dmax,1));
  const k=h.indexOf('>'+STAGES[1].t+'</div>');if(sells()&&k>0&&/ объект|покуп/.test(STAGES[1].t)&&objTotal()>1){const e=k+STAGES[1].t.length+7;h=h.slice(0,e)+`<div class="s">${stageList()}</div>`+h.slice(e)}
  return h}}
 // «2 дн.–7 дн.» / «3 нед.» → дни
@@ -1915,12 +1915,12 @@ function xBlock(){const g=A.goal,n=xN(),O=XT[g];let h='';
 const nbNew=()=>A.goal==='new';
 STAGES.forEach(s=>{if(s.n===9||s.n===10){const f=s.show;s.show=()=>!nbNew()&&f()}});
 STAGES.push(
- {n:21,t:'Деньги на покупку',s:'свои, ипотека, маткапитал, продажа своего жилья',w:'1–2 нед. ⚠',show:nbNew,first:'nn1',help:['Ситиус поможет с ипотекой','']},
- {n:22,t:'Застройщик и дом',s:'наш.дом.рф, разрешение, декларация, эскроу',w:'≈1 нед. ⚠',show:nbNew,first:'nn2',help:['Проверка застройщика','']},
- {n:23,t:'Квартира и договор',s:'что должно быть в ДДУ, другие договоры — риски',w:'≈1 нед. ⚠',show:nbNew,first:'nn3',help:['Юрист: проверка ДДУ','']},
- {n:24,t:'Бронь, подписание, регистрация, оплата',s:'бронь, ДДУ в Росреестре, эскроу-счёт',w:'1–2 нед. ⚠',show:nbNew,first:'nn4',help:['Сопровождение сделки','']},
+ {n:21,t:'Деньги на покупку',s:'свои, ипотека, маткапитал, продажа своего жилья',w:'1–2 нед.',show:nbNew,first:'nn1',help:['Ситиус поможет с ипотекой','']},
+ {n:22,t:'Застройщик и дом',s:'наш.дом.рф, разрешение, декларация, эскроу',w:'≈1 нед.',show:nbNew,first:'nn2',help:['Проверка застройщика','']},
+ {n:23,t:'Квартира и договор',s:'что должно быть в ДДУ, другие договоры — риски',w:'≈1 нед.',show:nbNew,first:'nn3',help:['Юрист: проверка ДДУ','']},
+ {n:24,t:'Бронь, подписание, регистрация, оплата',s:'бронь, ДДУ в Росреестре, эскроу-счёт',w:'1–2 нед.',show:nbNew,first:'nn4',help:['Сопровождение сделки','']},
  {n:25,t:'Ожидание дома',s:'ход стройки, переносы, неустойка',w:'по сроку в договоре',show:nbNew,first:'nn5',help:['Юрист: перенос срока, неустойка','']},
- {n:26,t:'Приёмка квартиры',s:'осмотр, недостатки, передаточный акт',w:'1–2 нед. ⚠',show:nbNew,first:'nn6',help:['Специалист по приёмке','']},
+ {n:26,t:'Приёмка квартиры',s:'осмотр, недостатки, передаточный акт',w:'1–2 нед.',show:nbNew,first:'nn6',help:['Специалист по приёмке','']},
  {n:27,t:'Право собственности',s:'регистрация, выписка ЕГРН',w:'до 30 раб. дней на подачу',show:nbNew,first:'nn7',help:['Консультант Ситиус','']},
  {n:28,t:'Налоговый вычет',s:'кто и сколько вернёт, как подать',w:'по окончании года',show:nbNew,first:'nn8',help:['Налоговый консультант','']});
 const NWK={21:{st:4,ys:2,docs:['Справка о доходах для банка'],yd:1,vis:['Банк'],yv:1,d:[7,14],w:1,sit:'Подбор банка и программы, одобрение ипотеки'},
@@ -1943,15 +1943,15 @@ const NB_END=n=>()=>{done.add(n);return 'path'};
 SCR.nn1={st:21,t:'Деньги на покупку',i:'Этап 21 · Новостройка',b:()=>{const n=xN();
  const bl=n>1?`<div class="f"><div class="lbl">У каждой новостройки свой бюджет</div>${Array.from({length:n},(_,i)=>{const b=num(xO(i).bud);return `<div class="sl"><span class="nm">${nxName(i)}<br><span class="hint">${b?'Бюджет '+mln(b):'Бюджет не указан — <a href="#" onclick="go(\'s0a\');return false">указать</a>'}</span></span></div>`}).join('')}</div>`:'';
  return `${bl}<div class="f"><div class="lbl">Как будете платить</div>${chips('pay',[['own','Свои'],['mort','Ипотека'],['msk','Маткапитал'],['sale','От продажи своего жилья'],['subs','Субсидия']],1)}${mortBtn()}</div>
- ${A.mort?`<div class="card"><b>Ипотека на новостройку</b><br>Для новостроек есть льготные программы, например семейная ипотека. Условия, ставки и лимиты меняются и зависят от региона и семьи — проверьте на дом.рф и в банке ⚠. Одобрение получите до подписания договора. «Низкая ставка от застройщика» часто означает более высокую цену квартиры — сравните с ценой при оплате без такой ставки ⚠.</div>`:''}
- ${(A.pay||[]).includes('msk')?`<div class="card"><b>Маткапитал</b><br>Можно направить на покупку жилья по договору участия в долевом строительстве или на взнос и погашение ипотеки${law('ст. 10 256-ФЗ')}. Заявление — в Социальный фонд, через Госуслуги. Как и когда перечисляют деньги — уточните в Социальном фонде ⚠.</div>`:''}
+ ${A.mort?`<div class="card"><b>Ипотека на новостройку</b><br>Для новостроек есть льготные программы, например семейная ипотека. Условия, ставки и лимиты меняются и зависят от региона и семьи — проверьте на дом.рф и в банке. Одобрение получите до подписания договора. «Низкая ставка от застройщика» часто означает более высокую цену квартиры — сравните с ценой при оплате без такой ставки.</div>`:''}
+ ${(A.pay||[]).includes('msk')?`<div class="card"><b>Маткапитал</b><br>Можно направить на покупку жилья по договору участия в долевом строительстве или на взнос и погашение ипотеки${law('ст. 10 256-ФЗ')}. Заявление — в Социальный фонд, через Госуслуги. Как и когда перечисляют деньги — уточните в Социальном фонде.</div>`:''}
  ${(A.pay||[]).includes('sale')?`<div class="card"><b>Продажа своего жилья</b><br>Если сначала нужно продать своё жильё, выберите на старте цель «Продать и купить другое», а в покупке — «Новостройка (ДДУ)». Там есть оценка, продажа и порядок сделок с новостройкой. <a href="#" onclick="go('s0a');return false">Изменить цель</a></div>`:''}
- <div class="f"><div class="lbl">Свои деньги и ипотека</div><div class="row mut" style="font-size:10.5px"><span>Свои деньги, ₽</span><span>Одобренная ипотека, ₽</span></div><div class="row">${inp('own','0')}${inp('mortsum','0')}</div><div class="hint">Цена у застройщика может зависеть от способа оплаты ⚠.</div></div>`},next:NB_END(21)};
+ <div class="f"><div class="lbl">Свои деньги и ипотека</div><div class="row mut" style="font-size:10.5px"><span>Свои деньги, ₽</span><span>Одобренная ипотека, ₽</span></div><div class="row">${inp('own','0')}${inp('mortsum','0')}</div><div class="hint">Цена у застройщика может зависеть от способа оплаты.</div></div>`},next:NB_END(21)};
 SCR.nn2={st:22,t:'Застройщик и дом',i:'Этап 22 · Новостройка',b:()=>`${nxTabs()}${nxWhere()}${NBFIRST}
  <div class="f"><div class="lbl">Проверьте дом на наш.дом.рф</div>
  ${nck('nn_a','Дом есть на наш.дом.рф: проектная декларация, разрешение на строительство, срок ввода, ход стройки',T('t-any',lnk('https://наш.дом.рф','наш.дом.рф')+law('ст. 3, 19, 23.3 214-ФЗ')))}
  ${nck('nn_b','Продажа идёт через эскроу-счета — видно в карточке дома и в проекте договора',T('t-any','ч. 4 ст. 4, ст. 15.4 214-ФЗ'))}
- ${nck('nn_c','Сроки по другим домам этого застройщика: были ли переносы',T('t-any','наш.дом.рф ⚠ сравните с декларацией'))}</div>
+ ${nck('nn_c','Сроки по другим домам этого застройщика: были ли переносы',T('t-any','наш.дом.рф, сравните с декларацией'))}</div>
  <div class="f"><div class="lbl">Проверьте застройщика</div>
  ${nck('nn_d','Застройщик в ЕГРЮЛ: в названии — «специализированный застройщик», кто руководит',T('t-any',lnk('https://egrul.nalog.ru','ЕГРЮЛ')+law('214-ФЗ')))}
  ${nck('nn_e','Суды и банкротство',T('t-any',lnk('https://kad.arbitr.ru','kad.arbitr.ru')+' · '+lnk('https://bankrot.fedresurs.ru','Федресурс')))}</div>`,next:NB_END(22)};
@@ -1968,13 +1968,13 @@ SCR.nn3={st:23,t:'Квартира и договор',i:'Этап 23 · Ново
  <div class="hint">Покупаете у другого дольщика (уступка)? Договор уступки тоже регистрируют в Росреестре${law('ст. 17 214-ФЗ')}. Уступка возможна после оплаты цены договора или вместе с переводом долга${law('ст. 11 214-ФЗ')}.</div>
  <button class="btn ghost" style="width:100%;padding:7px;margin-top:6px" onclick="A.ctx='проверка ДДУ';A.sent=0;go('agent')">Ситиус проверит договор</button>`,next:NB_END(23)};
 SCR.nn4={st:24,t:'Бронь, подписание, оплата',i:'Этап 24 · Новостройка',b:()=>`${nxTabs()}${nxWhere()}
- ${nck('nn_m','Бронь: срок, стоимость, вернут ли деньги — письменно',T('t-warn','условия застройщика ⚠'))}
+ ${nck('nn_m','Бронь: срок, стоимость, вернут ли деньги — письменно',T('t-warn','условия застройщика'))}
  ${A.mort?nck('nn_n','Ипотека одобрена до подписания договора; банк проверил застройщика и дом',T('t-bank','банк')):''}
  ${nck('nn_o','Подписали ДДУ',T('t-own','вы'))}
  ${nck('nn_p','ДДУ зарегистрирован в Росреестре: договор считается заключённым только после регистрации',T('t-any','ч. 3 ст. 4 214-ФЗ'))}
  ${nck('nn_q','Оплатили на эскроу-счёт в банке после регистрации. Застройщик получит эти деньги, когда дом введут в эксплуатацию',T('t-bank','банк · ст. 15.4 214-ФЗ'))}
  <div class="hint">Деньги на эскроу-счёте по ДДУ застрахованы — до 10 млн ₽${law('ст. 12.2 177-ФЗ')}.</div>
- ${(A.pay||[]).includes('msk')?nck('nn_r','Маткапитал: заявление в Социальный фонд после регистрации договора',T('t-any','Госуслуги ⚠ уточните в Социальном фонде')):''}
+ ${(A.pay||[]).includes('msk')?nck('nn_r','Маткапитал: заявление в Социальный фонд после регистрации договора',T('t-any','Госуслуги, уточните в Социальном фонде')):''}
  ${mortBtn()}`,next:NB_END(24)};
 SCR.nn5={st:25,t:'Ожидание дома',i:'Этап 25 · Новостройка',b:()=>`${nxTabs()}${nxWhere()}
  ${nck('nn_s','Следите за стройкой и сроком ввода на наш.дом.рф',T('t-any',lnk('https://наш.дом.рф','наш.дом.рф')))}
@@ -1998,7 +1998,7 @@ SCR.nn8={st:28,t:'Налоговый вычет',i:'Этап 28 · Новост�
  <div class="row" style="margin-top:6px"><button class="btn ghost" style="padding:8px;font-size:12.5px" onclick="A.nnself=!A.nnself;show(cur,true)">Справлюсь сам</button><button class="btn primary" style="padding:8px;font-size:12.5px" onclick="openHelp('tax')">Ситиус поможет с вычетом</button></div>
  ${A.nnself?`<div class="card" style="margin-top:6px"><b>Памятка</b><br>1. После года, в котором подписан передаточный акт, подайте 3-НДФЛ в <a href="https://lkfl2.nalog.ru" target="_blank" rel="noopener">личном кабинете налогоплательщика ↗</a> или через Госуслуги.<br>2. Или получайте вычет у работодателя в том же году — по уведомлению из налоговой${law('п. 8 ст. 220 НК')}.<br>3. Приложите ДДУ, передаточный акт и документы об оплате.</div>`:''}`,next:NB_END(28)};
 // старт: ориентир по срокам для новостройки
-{const d0=SCR.s0d.b;SCR.s0d.b=()=>{const h=d0();return nbNew()?h.replace(/ориентир [0-9–]+ мес\. ⚠/,'до ключей — по сроку в договоре ⚠'):h}}
+{const d0=SCR.s0d.b;SCR.s0d.b=()=>{const h=d0();return nbNew()?h.replace(/ориентир [0-9–]+ мес\. ⚠?/,'до ключей — по сроку в договоре'):h}}
 
 // ===== (29) 17.11 вечер: оценка — только цены, которые вставил человек; своя цена; налог в итоге; комнаты в разных квартирах; удалённость; межевание; сохранение
 const vMed=a=>{const b=a.slice().sort((x,y)=>x-y),n=b.length;return n?(n%2?b[(n-1)/2]:(b[n/2-1]+b[n/2])/2):0};
@@ -2032,7 +2032,7 @@ SCR.s1a.b=()=>{const j=vCur(),o=OB(j),mu=vN()>1,e=vEst(j);const L=vRows(j);const
  <div class="row" style="margin-bottom:6px">${VAL.map(([nm,u])=>`<a class="btn ghost" style="text-align:center;text-decoration:none;padding:7px 4px;font-size:12px" target="_blank" rel="noopener" href="${u}" onclick="cpObj(null,${j})">${nm} ↗</a>`).join('')}</div>
  <div class="hint" style="margin:-2px 0 8px">Онлайн-оценки сайтов. Их цифру тоже можно вставить строкой выше.</div>
  ${isR?`<div class="note" style="margin-bottom:7px">Продаёте ещё комнату в другой квартире? Добавьте её отдельным объектом — у неё будет своя оценка.<button class="btn ghost" style="width:100%;padding:7px;margin-top:5px;font-size:12.5px" onclick="addRoomOther()">+ Комната в другой квартире</button></div>`:''}
- <div class="card"><b>Цены реальных сделок.</b> Росреестр публикует открытые данные о ценах зарегистрированных сделок: таблицы по кадастровым кварталам и улицам, без номера дома, обновляются раз в квартал. ${lnk(RRDEALS,'Открыть на сайте Росреестра')}<div class="hint" style="margin-top:3px">В приложении ⚠ — подсказка по вашему кварталу.</div></div>
+ <div class="card"><b>Цены реальных сделок.</b> Росреестр публикует открытые данные о ценах зарегистрированных сделок: таблицы по кадастровым кварталам и улицам, без номера дома, обновляются раз в квартал. ${lnk(RRDEALS,'Открыть на сайте Росреестра')}<div class="hint" style="margin-top:3px">В приложении — подсказка по вашему кварталу.</div></div>
  <div class="card"><b>Кадастровая стоимость</b> — бесплатно: по кадастровому номеру на публичной кадастровой карте ${lnk('https://nspd.gov.ru','НСПД')} или выпиской ЕГРН о кадастровой стоимости через Госуслуги.</div>${vTotal()}`};
 const RRDEALS='https://rosreestr.gov.ru/open-service/data-sety-rosreestra/dannye-o-tsenakh-registriruemykh-sdelok-po-otchuzhdeniyu-s-obektami-nedvizhimosti-v-razreze-territorialnoy-prinadlezhnosti/';
 function addRoomOther(){A.so=[...(A.so||[]),{otype:'room',same:'n',acqs:[],ad:{},sh:{}}];A.oi=A.so.length;go('s0b')}
@@ -2048,7 +2048,7 @@ SCR.s1c.b=()=>{const j=vCur(),e=vEst(j),mu=vN()>1;const V=vAll();const base=mu?(
  ${taxHint('')}
  <div class="f"><div class="lbl">Стратегия цены${mu?' · все объекты вместе':''}</div>${chips('strat',[['fast','Быстро'],['mkt','По рынку'],['max','Максимум']])}
  ${base?`<div class="row" style="font-size:11.5px;flex-wrap:wrap"><span>Быстро: ${fmt(base*.97)}</span><span>Рынок: ${fmt(base)}</span><span>Макс.: ${fmt(base*1.05)}</span></div>`:''}
- <div class="hint">Объявление обычно дороже сделки. Коридор −3 % / +5 % и срок 2–3 недели — ⚠ требует проверки. Снижайте цену по плану, если мало звонков.</div></div>`};
+ <div class="hint">Объявление обычно дороже сделки. Коридор −3 % / +5 % и срок 2–3 недели — уточните заранее. Снижайте цену по плану, если мало звонков.</div></div>`};
 {const b0=SCR.s1c.b;SCR.s1c.b=function(){const h=b0.apply(this,arguments);if(!sells())return h;return h+`<div class="note" style="margin-top:8px">С продажи может быть налог. Узнайте его до того, как выставлять объект: иногда он заметно меняет итог.<div style="margin-top:4px"><a href="#" onclick="go('s10b');return false">Посчитать самому</a> · <a href="#" onclick="A.osvc='taxcalc';A.oback=cur;A.osent=0;go('order');return false">Ситиус посчитает</a></div></div>`}}
 // покупка комнат: в разных квартирах
 const KCNT=[['1','1'],['2','2 в одной квартире'],['3','3 и больше'],['2d','В разных квартирах']];
@@ -2406,7 +2406,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 13:40';
+var APPV='02.12.2026 17:08';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -3093,7 +3093,7 @@ function srcLine(e){if(e.src==='an')return `По ${e.n} ${plg2(e.n,'похоже
  if(e.src==='dist')return `Ориентир по району: ${hq(e.ref.d)} — ${fmt(e.ref.ppm)} за м², средняя цена предложения квартир на вторичном рынке на ${SPBPPM.date} (${lnk(SPBPPM.url,SPBPPM.src)}), × ${arS(e.ar)} м². Дом, этаж и ремонт не учтены — точнее по похожим объявлениям.`;return ''}
 function plg2(n,a,b,c){const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<10||h>20)?b:c}
 function overNote(e){if(!e.own||!e.mkt)return '';const d=e.over;
- if(d>=5)return `<div class="note risk" style="margin-top:6px"><b>Ваша цена выше рыночной на ${d} %.</b> Покупатели сравнивают похожие варианты и звонят по более дешёвым. При такой цене звонков и показов обычно меньше, продажа идёт дольше ориентира в Аппе (показы — 4–12 недель ⚠) или заканчивается торгом. Можно начать с вашей цены и снижать по плану, если мало звонков.</div>`;
+ if(d>=5)return `<div class="note risk" style="margin-top:6px"><b>Ваша цена выше рыночной на ${d} %.</b> Покупатели сравнивают похожие варианты и звонят по более дешёвым. При такой цене звонков и показов обычно меньше, продажа идёт дольше ориентира в Аппе (показы — 4–12 недель) или заканчивается торгом. Можно начать с вашей цены и снижать по плану, если мало звонков.</div>`;
  if(d<=-5)return `<div class="note" style="margin-top:6px">Ваша цена ниже рыночной на ${-d} %. Так обычно продаётся быстрее, но вы можете недополучить.</div>`;
  return `<div class="hint" style="margin-top:6px">Ваша цена близка к рыночной (разница ${d>0?'+':''}${d} %).</div>`}
 vTotal=function(){const V=vAll();if(V.n<2)return '';const pe=priceEst();return `<div class="card"><b>Все объекты вместе: ${pe?'рыночная ~'+fmt(pe.mkt):'рыночная ещё не определена'}</b>${V.E.map(e=>`<br><span class="hint">${vLab(e.j)}: ${e.mkt?fmt(e.mkt)+(e.src==='dist'?' · ориентир по району':' · по похожим'):'рыночная не определена'}${e.own?' · ваша цена '+fmt(e.own):''}</span>`).join('')}${A.goal==='alt'?'<br><span class="hint">В бюджет покупки идёт рыночная цена, а если её нет — ваша (за вычетом остатка долга по ипотеке).</span>':''}${pe?taxNote(pe.mkt):''}</div>`};
@@ -3156,7 +3156,7 @@ try{Object.defineProperty(SCR.live,'t',{configurable:true,get(){return sells()&&
 notaryCard=function(mand,why){return `<div class="ntr"><b>Нотариус: ${mand?'обязательно':'по желанию'}</b><div class="hint">${why} ${withS()?'Нотариуса организует Ситиус.':'Нотариуса выбираете сами — поиск ниже.'}</div><div class="row" style="margin-top:6px"><button class="btn ghost" style="padding:6px" onclick="go('notary')">Нотариусы рядом</button><button class="btn ghost" style="padding:6px" onclick="go('ntar')">Тарифы</button></div></div>`};
 function ntarFee(p){const n=FEES.notarySPb,r=parseFloat(String(n.pct).replace(',','.'))/100;return Math.round(Math.min(n.max,Math.max(n.min,p*r)))}
 SCR.ntar={st:-6,t:'Тарифы и госпошлина',i:'Суммы на '+FEES.year+' год',b:()=>{const n=FEES.notarySPb,d=FEES.duty;const pe=sells()?priceEst():null;const p=pe?pe.mkt:0;
- return `<div class="card"><b>Нотариальное удостоверение договора · Санкт-Петербург</b><br>Тариф: ${n.pct} % цены договора, не меньше ${rub(n.min)} и не больше ${rub(n.max)}.<br>Услуги правового и технического характера (УПТХ): около ${rub(n.upth)} ${T('t-warn','⚠ требует проверки')}${p?`<div class="hint" style="margin-top:4px">При рыночной цене ${fmt(p)}: тариф ${rub(ntarFee(p))} + УПТХ около ${rub(n.upth)}.</div>`:''}</div>
+ return `<div class="card"><b>Нотариальное удостоверение договора · Санкт-Петербург</b><br>Тариф: ${n.pct} % цены договора, не меньше ${rub(n.min)} и не больше ${rub(n.max)}.<br>Услуги правового и технического характера (УПТХ): около ${rub(n.upth)} ${T('t-warn','уточните заранее')}${p?`<div class="hint" style="margin-top:4px">При рыночной цене ${fmt(p)}: тариф ${rub(ntarFee(p))} + УПТХ около ${rub(n.upth)}.</div>`:''}</div>
  <div class="card"><b>Госпошлина за регистрацию права</b><br>${rub(d.amount)} за право (${d.cond}) — ${dutySrc()}</div>
  <div class="hint">В других регионах суммы УПТХ другие — уточните у нотариуса.</div>`},next:()=>'path'};
 // ---------- n29 · перенос на другое устройство: ссылка или файл, которые сами открывают Апп с вашими ответами (без сервера)
@@ -3232,7 +3232,7 @@ function planHtml(){const D=planData(),P=planPrice(D);const row=(a,b)=>`<div><sp
  <div class="f"><div class="lbl">Цена</div><div class="ord-sum">${P.R.map(([a,b])=>row(a,hq(b))).join('')}</div><div class="hint" style="margin-top:4px">${hq(P.src)} Цена сделки обычно ниже цены объявления.</div>${D.O.length===1&&D.O[0].e.own&&D.O[0].e.mkt?overNote(D.O[0].e):''}</div>
  <div class="f"><div class="lbl">Какие документы понадобятся</div><div class="card">${D.docs.map(d=>'• '+hq(d)).join('<br>')||'—'}</div></div>
  <div class="f"><div class="lbl">Как пройдут расчёты</div><div class="card">${PLAN_PAY}</div></div>
- <div class="f"><div class="lbl">Этапы и сроки</div><div class="card">${D.stages.map(s=>`${s.n}. ${hq(s.t)} — ${hq(s.w)}${s.done?' · готово':''}`).join('<br>')}<div class="hint" style="margin-top:4px">Сроки — ориентир; ⚠ требует проверки на реальных сделках.</div></div></div>
+ <div class="f"><div class="lbl">Этапы и сроки</div><div class="card">${D.stages.map(s=>`${s.n}. ${hq(s.t)} — ${hq(s.w)}${s.done?' · готово':''}`).join('<br>')}<div class="hint" style="margin-top:4px">Сроки — ориентир, уточните заранее.</div></div></div>
  <div class="f"><div class="lbl">Ситиус</div><div class="about-c"><div><span>Телефон</span><a href="tel:${TEL}">${TELH}</a></div><div><span>Сайт</span><a href="https://www.citius-solution.ru" target="_blank" rel="noopener">www.citius-solution.ru</a></div><div><span>Telegram</span><a href="https://t.me/citiusrealty" target="_blank" rel="noopener">t.me/citiusrealty</a></div><div><span>MAX</span><a href="https://max.ru/channel_citiusrealty" target="_blank" rel="noopener">max.ru/channel_citiusrealty</a></div></div></div>`}
 function planDoc(){const D=planData(),P=planPrice(D);const d=new Date();const ds=p2(d.getDate())+'.'+p2(d.getMonth()+1)+'.'+d.getFullYear();
  const sec=(t,b)=>`<h2>${t}</h2>${b}`;const esc=hq;
@@ -3246,7 +3246,7 @@ ${sec('Что продаёте',D.O.map((o,k)=>`<p style="margin:3px 0">${D.mult
 ${sec('Цена',`<table>${P.R.map(([a,b])=>`<tr><td>${a}</td><td><b>${esc(b)}</b></td></tr>`).join('')}</table><p class="note">${esc(P.src)} Цена сделки обычно ниже цены объявления. Это ориентир, не оценка.</p>${D.O.length===1&&D.O[0].e.over>=5?`<div class="warn">Ваша цена выше рыночной на ${D.O[0].e.over} %. При такой цене звонков и показов обычно меньше, продажа идёт дольше или заканчивается торгом.</div>`:''}`)}
 ${sec('Какие документы понадобятся',`<ul>${D.docs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`)}
 ${sec('Как пройдут расчёты',`<p style="margin:3px 0">${PLAN_PAY}</p>`)}
-${sec('Этапы и сроки',`<table>${D.stages.map(s=>`<tr><td>${s.n}. ${esc(s.t)}</td><td>${esc(s.w)}${s.done?' · готово':''}</td></tr>`).join('')}</table><p class="note">Сроки — ориентир; ⚠ требует проверки на реальных сделках.</p>`)}
+${sec('Этапы и сроки',`<table>${D.stages.map(s=>`<tr><td>${s.n}. ${esc(s.t)}</td><td>${esc(s.w)}${s.done?' · готово':''}</td></tr>`).join('')}</table><p class="note">Сроки — ориентир, уточните заранее.</p>`)}
 ${sec('Ситиус',`<table><tr><td>Телефон</td><td>${TELH}</td></tr><tr><td>Сайт</td><td>www.citius-solution.ru</td></tr><tr><td>Telegram</td><td>t.me/citiusrealty</td></tr><tr><td>MAX</td><td>max.ru/channel_citiusrealty</td></tr></table>`)}
 <p class="note" style="margin-top:14px">${esc(LEGALNOTE)}</p><\/body><\/html>`}
 function planText(){const D=planData(),P=planPrice(D);return ['Ваш план сделки · Ситиус',...D.O.map(o=>o.t+(o.loc?' — '+o.loc:'')),'',...P.R.map(([a,b])=>a+': '+b),'','Документы: '+D.docs.join('; '),'','Расчёты: '+PLAN_PAY,'','Этапы: '+D.stages.map(s=>s.n+'. '+s.t+' — '+s.w).join('; '),'','Ситиус: '+TELH+' · www.citius-solution.ru'].join('\n')}
@@ -3327,7 +3327,7 @@ function chartTerm(j){const e=vEst(j);if(!e.mkt)return '';const V=anaVals(j).fil
  if(V.length>=3){const P=V.map(x=>({x:x.d,y:x.v})),f=linFit(P),ok=f.b>0;const dOf=v=>ok?Math.max(0,(v-f.a)/f.b):0;const dm=Math.round(dOf(e.mkt)),dw=e.own?Math.round(dOf(e.own)):0;
   if(ok)return `<div class="ch-term">Ориентир срока: рыночная ~${dm} дн.${e.own?', ваша желаемая ~'+dw+' дн.':''}</div><div class="hint">Это нижняя граница: объявления ещё не проданы, дни — ориентир, не обещание. По ${P.length} объявлениям, у которых вы указали «дней в продаже».</div>`;
   return `<div class="hint" style="margin:6px 0 2px">По ${P.length} объявлениям, у которых вы указали «дней в продаже», связи цены и срока не видно — срок отдельно не считаем.</div>`}
- return `<div class="hint" style="margin:6px 0 2px">Данных о сроке продажи похожих объявлений у Аппа нет. Ниже рынка обычно продаётся быстрее, выше — дольше. 4–12 недель — общий ориентир Аппа для показов, требует проверки ⚠. Укажите «дней в продаже» у 3 и больше объявлений — посчитаем ориентир по ним.</div>`}
+ return `<div class="hint" style="margin:6px 0 2px">Данных о сроке продажи похожих объявлений у Аппа нет. Ниже рынка обычно продаётся быстрее, выше — дольше. 4–12 недель — общий ориентир Аппа для показов, уточните заранее. Укажите «дней в продаже» у 3 и больше объявлений — посчитаем ориентир по ним.</div>`}
 {const b1=SCR.s1a.b;SCR.s1a.b=function(){const h=b1.apply(this,arguments);const j=vCur();const c=chartPrices(j);if(!c)return h;const k='<div class="f"><div class="lbl">Похожие объявления</div>';return h.includes(k)?h.replace(k,c+k):h+c}}
 {const b2=SCR.s1b.b;SCR.s1b.b=function(){const h=b2.apply(this,arguments);const j=vCur();return h+chartPrices(j)+chartTerm(j)}}
 // ---------- n29 (23.11 15:10) · итоговый план по цели: продажа, покупка, новостройка, обмен (продать и купить), доля, расселение
@@ -3344,7 +3344,7 @@ function planBuyObjs(){if(!(buys()||A.goal==='new'))return [];const n=A.goal==='
 function planBudget(){if(!buys())return [];const R=[];try{const b=budget();if(b){const [lo,hi]=buyRange(b);R.push(['Бюджет покупки','~'+fmt(b)]);if(lo&&hi)R.push(['Ищем в диапазоне',fmt(lo)+' – '+fmt(hi)]);const f=strip(budgetFormula());if(f)R.push(['Как посчитан',f])}else R.push(['Бюджет покупки','ещё не указан — этап 0'])}catch(e){}return R}
 function planCosts(){const R=[],d=FEES.duty,n=FEES.notarySPb;R.push(['Госпошлина за регистрацию',fmt(d.amount)+' · '+d.cond+' · '+d.src]);
  let nt=false;try{nt=needNotaryDeal()}catch(e){}
- if(nt){const spb=(sells()?sReg(0):'')==='Санкт-Петербург'||A.reg==='Санкт-Петербург';R.push(['Нотариус',spb?'обязателен: тариф '+n.pct+' % от цены, мин. '+fmt(n.min)+', макс. '+fmt(n.max)+' + правовая и техническая работа ≈'+fmt(n.upth)+' ⚠':'обязателен: тариф и стоимость работы уточняйте у нотариуса ⚠'])}
+ if(nt){const spb=(sells()?sReg(0):'')==='Санкт-Петербург'||A.reg==='Санкт-Петербург';R.push(['Нотариус',spb?'обязателен: тариф '+n.pct+' % от цены, мин. '+fmt(n.min)+', макс. '+fmt(n.max)+' + правовая и техническая работа ≈'+fmt(n.upth):'обязателен: тариф и стоимость работы уточняйте у нотариуса'])}
  if(sells()){R.push(['Налог с продажи',num(A.taxsum)?'по вашему расчёту: '+fmt(num(A.taxsum)):'нужен ли и сколько — посчитаем на этапе «Налог» (бесплатно)'])}
  return R}
 function planPayText(){const k=planKind();return k==='sell'?PLAN_PAY:k==='buy'?PLAN_PAYB:k==='new'?PLAN_PAYN:k==='alt'||k==='rass'?PLAN_PAYA:k==='share'?PLAN_PAYS:PLAN_PAY}
@@ -3361,7 +3361,7 @@ function planSections(){const D=planData();const P=sells()?planPrice(D):null;con
  S.push({h:'Какие документы понадобятся',list:D.docs});
  S.push({h:'Как пройдут расчёты',text:planPayText()});
  S.push({h:'Расходы',rows:planCosts(),note:'Суммы — из справочника Аппа на '+FEES.year+' год.'});
- S.push({h:'Этапы и сроки',rows:STAGES.filter(s=>s.show()).map(s=>[dispNo(s.n)+'. '+s.t+(s.s?' — '+s.s:''),s.w+(done.has(s.n)?' · готово':'')]),note:'Сроки — ориентир; ⚠ требует проверки на реальных сделках.'});
+ S.push({h:'Этапы и сроки',rows:STAGES.filter(s=>s.show()).map(s=>[dispNo(s.n)+'. '+s.t+(s.s?' — '+s.s:''),s.w+(done.has(s.n)?' · готово':'')]),note:'Сроки — ориентир, уточните заранее.'});
  return S}
 function planSecHtml(x,pdf){const e=hq;let b='';
  if(x.items)b+=x.items.map(o=>pdf?`<p style="margin:3px 0">${e(o.t)}${o.loc?'<br><span class="note">'+e(o.loc)+'</span>':''}</p>`:`<div class="card" style="margin-bottom:6px">${e(o.t)}${o.loc?'<br><span class="hint">'+e(o.loc)+'</span>':''}</div>`).join('');
@@ -6376,7 +6376,7 @@ setTimeout(aiApply,200);
   try{
     const s=STAGES.find(x=>x.n===6);
     if(s){
-      Object.defineProperty(s,'w',{configurable:true,enumerable:true,get:function(){return altSeek()?'1–8 нед. ⚠':'4–8 нед. ⚠'}});
+      Object.defineProperty(s,'w',{configurable:true,enumerable:true,get:function(){return altSeek()?'1–8 нед.':'4–8 нед.'}});
     }
   }catch(e){try{logErr('p24-w',e)}catch(x){}}
   try{
@@ -11915,7 +11915,7 @@ function p55avBuyURL(city,opt){
 }}
 {const lk=SCR.links&&SCR.links.b;if(lk){SCR.links.b=function(){
   let h=lk.apply(this,arguments);
-  return h.replace('Авито — цена и район (если выбран один), комнаты и площадь задайте на сайте ⚠','Авито — тип, комнаты, цена, площадь, район');
+  return h.replace('Авито — цена и район (если выбран один), комнаты и площадь задайте на сайте ⚠','Авито — тип, комнаты, цена, площадь, район').replace('Авито — цена и район (если выбран один), комнаты и площадь задайте на сайте','Авито — тип, комнаты, цена, площадь, район');
 }}}
 window.p55rooms=p55rooms;window.p55avBuyURL=p55avBuyURL;window.p55avSlug=p55avSlug;
 // ---------- n29 (2.12) · «Не первый / не последний / последний этаж» в Объектах и в ссылках
@@ -14706,6 +14706,47 @@ try{p64placeNotes(document.getElementById('body'))}catch(e){}
 
 window.p64orgExtras=p64extras;
 window.p64orgUrls=P64_U;
+})();
+// p65 (2.12): убрать служебный «⚠» из видимого текста Аппа, кроме статуса «⚠ Есть вопрос».
+// Не правит p6_auth_ui / p8 / p11 / p13 / p14. Строки-маркеры в JS, которые ищут старый значок, не ломаем.
+(function(){
+if(window.__p65)return;window.__p65=1;
+
+function p65keep(node){
+  const el=node&&node.parentElement;
+  if(!el)return false;
+  if(el.closest&&el.closest('span.ic, .ic'))return true;
+  const t=String(node.nodeValue||'').replace(/\s+/g,' ').trim();
+  if(t==='⚠'||t==='⚠ Есть вопрос')return true;
+  if(t.indexOf('Есть вопрос')>=0&&t.indexOf('⚠')>=0&&t.replace(/[⚠\s]/g,'')==='Естьвопрос')return true;
+  return false;
+}
+function p65clean(root){
+  root=root||document.getElementById('body')||document.getElementById('phone');
+  if(!root)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null);
+  const nodes=[];
+  while(w.nextNode())nodes.push(w.currentNode);
+  nodes.forEach(function(n){
+    if(!n.nodeValue||n.nodeValue.indexOf('⚠')<0)return;
+    if(p65keep(n))return;
+    n.nodeValue=n.nodeValue.replace(/\s*⚠\s*/g,' ').replace(/[ \t]{2,}/g,' ').replace(/ +([.,;:])/g,'$1');
+  });
+}
+
+try{
+  if(typeof show==='function'&&!show.__p65){
+    const sh=show;
+    show=function(){
+      const r=sh.apply(this,arguments);
+      try{p65clean(document.getElementById('body'))}catch(e){}
+      return r;
+    };
+    show.__p65=1;
+  }
+}catch(e){}
+try{p65clean(document.getElementById('body'))}catch(e){}
+window.p65clean=p65clean;
 })();
 // ===== n29 END
 
