@@ -2406,7 +2406,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 22:26';
+var APPV='02.12.2026 22:34';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -17102,6 +17102,337 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 else p75hookShow();
 setTimeout(p75hookShow,0);
 try{window.p75pair=p75pair;window.p75sum=p75sum}catch(e){}
+})();
+// p76: загородные сделки (дом, дача, участок, ИЖС) — сроки примерно в 2 раза
+// дольше в обеих колонках, кроме законных сроков регистрации, банков и опеки.
+// Колонка Ситиуса, квартира (оценка владельца): продажа 3–6 недель, альтернатива
+// 4–10 недель. Загородка ≈ ×2: продажа 6–12, альтернатива 8–20. «Сами» как в p74/p76.
+// Тип — из объекта (otype / ltype / объекты покупки); если неизвестен — чипы
+// «Квартира / Загородный дом или участок». «Параллельно» — по номерам этапов.
+(function(){
+function p76esc(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function p76fmt(a,b){
+  if(!a&&!b)return '—';
+  a=+a||0;b=+b||0;
+  try{
+    if(typeof spanW==='function'){
+      const s=spanW(a,b);
+      if(a!==b&&/^(\d+)–\1 /.test(s)){
+        const u=function(x){return x>=14||(x>=7&&x%7===0)};
+        if(u(a)&&u(b)){
+          const n10=b%10,n100=b%100;
+          const word=(n10===1&&n100!==11)?'дней':(n10>=2&&n10<=4&&(n100<10||n100>=20)?'дня':'дней');
+          return a+'–'+b+' '+word;
+        }
+      }
+      return s;
+    }
+  }catch(e){}
+  return a===b?a+' дн.':a+'–'+b+' дн.';
+}
+function p76sellKnown(){
+  try{
+    if(A.otype==='house'||A.otype==='flat'||A.otype==='room'||A.otype==='shr')return true;
+    if((A.so||[]).some(function(o){return o&&(o.otype==='house'||o.otype==='flat'||o.otype==='room'||o.otype==='shr')}))return true;
+    if(A.kind==='house'||A.kind==='flat')return true;
+  }catch(e){}
+  return false;
+}
+function p76buyKnown(){
+  try{
+    if(A.ltype==='house'||A.ltype==='sec'||A.ltype==='new'||A.ltype==='room')return true;
+    if(typeof bLt==='function'&&typeof bN==='function'){
+      const n=bN();
+      for(let j=0;j<n;j++){
+        const lt=bLt(j);
+        if(lt==='house'||lt==='sec'||lt==='new'||lt==='room')return true;
+      }
+    }
+  }catch(e){}
+  return false;
+}
+function p76sellCountry(){
+  try{
+    if(typeof sells!=='function'||!sells())return false;
+    if(A.otype==='house')return true;
+    if((A.so||[]).some(function(o){return o&&o.otype==='house'}))return true;
+    if(A.kind==='house'&&A.otype!=='flat'&&A.otype!=='room'&&A.otype!=='shr')return true;
+  }catch(e){}
+  return false;
+}
+function p76buyCountry(){
+  try{
+    if(typeof buys!=='function'||!buys())return false;
+    if(typeof nbMode==='function'&&nbMode())return false;
+    if(A.ltype==='house')return true;
+    if(typeof bLt==='function'&&typeof bN==='function'){
+      const n=bN();
+      for(let j=0;j<n;j++) if(bLt(j)==='house')return true;
+    }
+  }catch(e){}
+  return false;
+}
+function p76opeka(){
+  try{return (typeof kidsCase==='function'&&kidsCase())?15:0}catch(e){return 0}
+}
+function p76scalePair(n,d){
+  n=+n;const a=Math.max(0,+(d&&d[0])||0),b=Math.max(0,+(d&&d[1])||0);
+  const sc=p76sellCountry(),bc=p76buyCountry();
+  if(n===7||n===10)return [a,b];
+  if(n===9){
+    if(!(sc||bc))return [a,b];
+    const kd=p76opeka();
+    return [Math.max(0,a-kd)*2+kd,Math.max(0,b-kd)*2+kd];
+  }
+  if(n===0&&(sc||bc))return [a*2,b*2];
+  if(sc&&(n===1||n===2||n===3||n===4||n===5)){
+    // извещение соседей (до 37 дн.) не раздуваем сверх законного ожидания
+    if(n===2&&b>=37)return [a*2,Math.max(b,a*2)];
+    return [a*2,b*2];
+  }
+  if(bc&&(n===6||n===8))return [a*2,b*2];
+  return [a,b];
+}
+function p76aptSit(n,a,b){
+  n=+n;a=Math.max(0,+a||0);b=Math.max(0,+b||0);
+  // продажа квартиры с Ситиусом 3–6 нед., альтернатива 4–10: короче показы,
+  // подбор — так, чтобы параллель 4‖6 давала итог альтернативы
+  if(n===4)return [11,20];
+  if(n===6)return [15,41];
+  return [a,b];
+}
+function p76pair(n){
+  const base=typeof p75pair==='function'?p75pair(n):(typeof p74pair==='function'?p74pair(n):{sit:[0,0],diy:[0,0]});
+  const sit=p76aptSit(n,base.sit[0],base.sit[1]);
+  return {sit:p76scalePair(n,sit),diy:p76scalePair(n,base.diy)};
+}
+function p76remaining(ns){
+  return (typeof STAGES!=='undefined'?STAGES:[]).filter(function(s){
+    return s.show()&&!done.has(s.n)&&ns.indexOf(s.n)>=0;
+  });
+}
+function p76overlap(rows,who){
+  if(!rows||rows.length<2)return [0,0];
+  let sa=0,sb=0,ma=0,mb=0;
+  rows.forEach(function(s){
+    const p=p76pair(s.n)[who];
+    sa+=p[0];sb+=p[1];
+    if(p[0]>ma)ma=p[0];
+    if(p[1]>mb)mb=p[1];
+  });
+  return [Math.max(0,sa-ma),Math.max(0,sb-mb)];
+}
+function p76parLabel(rows){
+  const nums=rows.map(function(s){return +dispNo(s.n)}).filter(function(n){return isFinite(n)}).sort(function(a,b){return a-b});
+  if(!nums.length)return 'Параллельно';
+  let consec=true;
+  for(let i=1;i<nums.length;i++) if(nums[i]!==nums[i-1]+1){consec=false;break}
+  if(nums.length>=2&&consec)return 'Параллельно: этапы '+nums[0]+'–'+nums[nums.length-1];
+  if(nums.length===2)return 'Параллельно: этапы '+nums[0]+' и '+nums[1];
+  return 'Параллельно: этапы '+nums.join(', ');
+}
+function p76prepOv(){
+  try{
+    const rows=p76remaining([1,2,3]);
+    if(rows.length<2)return null;
+    const sit=p76overlap(rows,'sit');
+    if(sit[0]<=0&&sit[1]<=0)return null;
+    return {sit:sit,diy:[0,0],kind:'prep',lab:p76parLabel(rows)};
+  }catch(e){return null}
+}
+function p76altOv(){
+  try{
+    if(typeof A!=='object'||!A||A.goal!=='alt')return null;
+    const rows=p76remaining([4,6]);
+    if(rows.length<2)return null;
+    const sit=p76overlap(rows,'sit'),diy=p76overlap(rows,'diy');
+    return {sit:sit,diy:diy,kind:'alt',lab:p76parLabel(rows)};
+  }catch(e){return null}
+}
+function p76sum(who){
+  const L=STAGES.filter(function(s){return s.show()&&!done.has(s.n)});
+  let a=0,b=0;
+  L.forEach(function(s){
+    const p=p76pair(s.n)[who];
+    a+=p[0];b+=p[1];
+  });
+  const alt=p76altOv();
+  if(alt){a-=alt[who][0];b-=alt[who][1]}
+  if(who==='sit'){
+    const prep=p76prepOv();
+    if(prep){a-=prep.sit[0];b-=prep.sit[1]}
+  }
+  if(a<0)a=0;
+  if(b<0)b=0;
+  return [a,b];
+}
+function p76ovHtml(ov){
+  const diy=ov.kind==='prep'?'—':('−'+p76fmt(ov.diy[0],ov.diy[1]));
+  return '<div class="sl p74-row p73-par p76-par"><span class="nm">'+p76esc(ov.lab)+'</span>'
+    +'<span class="mut p74-diy">'+p76esc(diy)+'</span>'
+    +'<span class="mut p74-sit">−'+p76esc(p76fmt(ov.sit[0],ov.sit[1]))+'</span></div>';
+}
+function p76stageHtml(s){
+  const w=WK(s.n),p=p76pair(s.n);
+  const meta=(w.st||0)+' · '+(w.docs?w.docs.length:0)+' · '+(w.vis?w.vis.length:0);
+  return '<div class="sl p74-row"><span class="nm">'+p76esc(dispNo(s.n)+'. '+s.t)+'<span class="p74-meta">'+p76esc(meta)+'</span></span>'
+    +'<span class="mut p74-diy">'+p76esc(p76fmt(p.diy[0],p.diy[1]))+'</span>'
+    +'<span class="mut p74-sit">'+p76esc(p76fmt(p.sit[0],p.sit[1]))+'</span></div>';
+}
+function p76stagesBlock(){
+  const L=STAGES.filter(function(s){return s.show()&&!done.has(s.n)});
+  const prep=p76prepOv(),alt=p76altOv();
+  return '<div class="f p74-stages"><div class="lbl">По этапам: шаги · документы · визиты · срок</div>'
+    +'<div class="p74-sh"><span></span><span>Сами</span><span>С Ситиусом</span></div>'
+    +L.map(p76stageHtml).join('')
+    +(prep?p76ovHtml(prep):'')
+    +(alt?p76ovHtml(alt):'')
+    +'</div>';
+}
+function p76chipRow(side,on){
+  const items=[['flat','Квартира'],['house','Загородный дом или участок']];
+  return '<div class="chips">'+items.map(function(it){
+    return '<span class="'+(on===it[0]?'on':'')+'" onclick="p76setType(\''+side+'\',\''+it[0]+'\')">'+it[1]+'</span>';
+  }).join('')+'</div>';
+}
+function p76setType(side,v){
+  try{
+    if(side==='sell'){
+      A.kind=v;
+      if(v==='house')A.otype='house';
+      else if(A.otype==='house'||!A.otype)A.otype='flat';
+    }else{
+      if(v==='house')A.ltype='house';
+      else if(A.ltype==='house'||!A.ltype||A.ltype==='any')A.ltype='sec';
+    }
+  }catch(e){}
+  try{show(cur,true)}catch(e){}
+}
+function p76chipsBlock(){
+  const sell=typeof sells==='function'&&sells();
+  const buy=typeof buys==='function'&&buys()&&!(typeof nbMode==='function'&&nbMode());
+  if(!sell&&!buy)return '';
+  let h='';
+  if(sell){
+    const on=p76sellCountry()?'house':(p76sellKnown()?'flat':'');
+    const lab=(sell&&buy)?'Что продаёте':'Тип объекта';
+    h+='<div class="lbl" style="margin-top:6px">'+lab+'</div>'+p76chipRow('sell',on);
+  }
+  if(buy){
+    const on=p76buyCountry()?'house':(p76buyKnown()?'flat':'');
+    const lab=(sell&&buy)?'Что покупаете':'Тип объекта';
+    h+='<div class="lbl" style="margin-top:6px">'+lab+'</div>'+p76chipRow('buy',on);
+  }
+  return h;
+}
+function p76patchChips(h){
+  h=String(h||'');
+  const block=p76chipsBlock();
+  if(!block)return h;
+  if(h.indexOf('p76setType')>=0)return h;
+  const mark='<div class="lbl" style="margin-top:6px">Как платите</div>';
+  const i=h.indexOf(mark);
+  if(i<0){
+    const h2=h.indexOf('Дети-собственники и нотариус');
+    if(h2<0)return h;
+    const ins=h.lastIndexOf('<div class="hint"',h2);
+    if(ins<0)return h;
+    return h.slice(0,ins)+block+h.slice(ins);
+  }
+  // вставить после чипов «Как платите» — следующий закрывающий блок chips
+  const chips=h.indexOf('<div class="chips">',i);
+  if(chips<0)return h;
+  const end=h.indexOf('</div>',chips);
+  if(end<0)return h;
+  return h.slice(0,end+6)+block+h.slice(end+6);
+}
+function p76patchTerm(h,t){
+  const diy=p76fmt(t.diyMin,t.diyMax),sit=p76fmt(t.sitMin,t.sitMax);
+  return String(h||'').replace(
+    /(<tr><th scope="row">Срок до ключей<\/th>)<td>[^<]*<\/td><td>[^<]*<\/td><\/tr>/,
+    '$1<td>'+p76esc(diy)+'</td><td>'+p76esc(sit)+'</td></tr>'
+  );
+}
+function p76patchStages(h){
+  h=String(h||'');
+  const re=/<div class="f(?: p74-stages)?"[^>]*>\s*<div class="lbl">По этапам:[\s\S]*?<\/div>(?:\s*<div class="p74-sh">[\s\S]*?<\/div>)?(?:\s*<div class="sl\b[\s\S]*?<\/div>)*\s*<\/div>\s*/g;
+  const inner=p76stagesBlock();
+  if(re.test(h)){
+    re.lastIndex=0;
+    let first=true;
+    h=h.replace(re,function(){if(first){first=false;return inner}return ''});
+    return h;
+  }
+  const btn=h.search(/<button class="btn ghost"/);
+  if(btn>=0)return h.slice(0,btn)+inner+h.slice(btn);
+  return h+inner;
+}
+function p76fixWorkHtml(h){
+  const t=typeof workTotals==='function'?workTotals():null;
+  if(!t)return h;
+  h=p76patchChips(h);
+  h=p76patchTerm(h,t);
+  h=p76patchStages(h);
+  return h;
+}
+function p76wrapTotals(){
+  if(typeof workTotals!=='function'||workTotals.__p76)return;
+  const wt0=workTotals;
+  workTotals=function(){
+    const t=wt0.apply(this,arguments);
+    try{
+      const sit=p76sum('sit'),diy=p76sum('diy');
+      t.dmin=sit[0];t.dmax=sit[1];
+      t.sitMin=sit[0];t.sitMax=sit[1];
+      t.diyMin=diy[0];t.diyMax=diy[1];
+    }catch(e){}
+    return t;
+  };
+  workTotals.__p76=1;
+  try{window.workTotals=workTotals}catch(e){}
+}
+function p76afterShow(){
+  const root=document.getElementById('body');
+  if(!root)return;
+  const stages=root.querySelectorAll('.p74-stages');
+  for(let i=1;i<stages.length;i++){if(stages[i].parentNode)stages[i].parentNode.removeChild(stages[i])}
+}
+function p76wrapWork(){
+  if(!(typeof SCR==='object'&&SCR.work&&typeof SCR.work.b==='function')||SCR.work.b.__p76)return;
+  const b0=SCR.work.b;
+  SCR.work.b=function(){
+    let h=b0.apply(this,arguments);
+    try{h=p76fixWorkHtml(h)}catch(e){}
+    return h;
+  };
+  SCR.work.b.__p76=1;
+}
+function p76hookShow(){
+  p76wrapTotals();
+  p76wrapWork();
+  if(typeof show!=='function'||show.__p76)return;
+  const _show=show;
+  show=function(){
+    const r=_show.apply(this,arguments);
+    try{p76afterShow()}catch(e){}
+    return r;
+  };
+  show.__p76=1;
+  try{window.show=show}catch(e){}
+}
+p76hookShow();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',p76hookShow);
+else p76hookShow();
+setTimeout(p76hookShow,0);
+try{
+  window.p76pair=p76pair;
+  window.p76sum=p76sum;
+  window.p76setType=p76setType;
+  window.p76sellCountry=p76sellCountry;
+  window.p76buyCountry=p76buyCountry;
+}catch(e){}
 })();
 // ===== n29 END
 
