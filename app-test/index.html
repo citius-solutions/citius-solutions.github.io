@@ -2406,7 +2406,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='03.12.2026 19:54';
+var APPV='03.12.2026 21:31';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -16345,10 +16345,10 @@ setTimeout(p71wrapOpen,0);
 // экран «Объект · проверяет сервис»: ЕГРН без имени собственника, без демо-данных и служебных фраз
 (function(){
 var P72_HINT='Сроки банков, Росреестра и опеки от агента не зависят. Ситиус берёт на себя работу и риски ошибок, а не ускоряет закон.';
-var P72_AUTO='Часть сведений бесплатна, остальные важные для сделки документы предоставляет собственник. Платные выписки оплачиваете вы: Ситиус за свои деньги ничего не заказывает.';
+var P72_AUTO='Часть сведений можно получить бесплатно. Важные для сделки документы предоставляет собственник. Платные документы, которые закон не требует для регистрации сделки, оплачиваются по согласованию сторон, обычно покупателем.';
 var P72_SELLER='Попросите продавца заказать выписку ЕГРН на Госуслугах и показать её. Выписка подписана Росреестром — подделку видно.';
 var P72_SELLER_LBL='Собственник — по выписке, которую продавец закажет на Госуслугах';
-var P72_PEND='платную выписку оплачиваете вы';
+var P72_PEND='по согласованию';
 
 // Срок до ключей: вся цепочка сделки (проверка 8 — при покупке, договор и банк 9, регистрация, расчёт и передача 10)
 // считается, пока этап 10 не пройден, — даже если отметки «готов» стоят у 8 и 9. Цифры — из WK(): 8 — 3–7 дн.,
@@ -16449,7 +16449,7 @@ function p72fixWorkGap(){
 function p72patchSecData(){
   try{
     if(typeof MD==='object'&&MD&&!MD.p)MD.p=['m-p','у продавца'];
-    if(typeof MD==='object'&&MD&&MD.a&&MD.a[1]==='авто')MD.a=['m-a','выписка'];
+    if(typeof MD==='object'&&MD&&MD.a&&(MD.a[1]==='авто'||MD.a[1]==='выписка'))MD.a=['m-a','по согласованию'];
     if(typeof ST==='object'&&ST&&!ST.pend)ST.pend=['',P72_PEND];
     if(typeof OBJ==='undefined'||!OBJ||OBJ.__p72)return;
     const hrefOf=function(html,fb){
@@ -16490,7 +16490,7 @@ function p72wrapTip(){
   tipText=function(c,t){
     const s=String(t||'').replace(/<[^>]+>/g,'');
     if(c==='m-p'||/у продавца/.test(s))return P72_SELLER;
-    if(c==='m-a'||/^(авто|выписка)$/.test(s))return P72_AUTO;
+    if(c==='m-a'||/^(авто|выписка|по согласованию)$/.test(s))return P72_AUTO;
     let r=tt.apply(this,arguments);
     r=String(r||'').replace(/\s*В прототипе это пример\.?/g,'').replace(/\s*В прототипе — пример[^.]*\.?/g,'');
     if(/автоматически|загружаем/.test(s))r=r.replace(/\s*В прототипе это пример\.?/g,'')||'Апп получит эти данные сам, без вашего участия.';
@@ -17859,13 +17859,12 @@ window.p79analogBlock=analogBlock;
 // p80 (3.12): три правки текстов.
 // 1) Показы дома: на каждый показ закладывать 30–45 минут (для квартиры прежние 20–30).
 // 2) Продаваемый объект (квартира, комната, доля, дом, участок): «Развитая инфраструктура»
-//    наравне с «Рядом школа» и другими особенностями; попадает и в текст объявления.
-// 3) Платные выписки: Ситиус за свои деньги ничего не заказывает. Часть сведений бесплатна,
-//    остальные важные для сделки документы предоставляет собственник, нужные платные
-//    выписки оплачиваете вы.
+//    наравне с «Рядом школа» и другими особенностями; в текст объявления — только если отмечена.
+// 3) Платные документы, которые закон не требует для регистрации сделки,
+//    оплачиваются по согласованию сторон, обычно покупателем.
 (function(){
 if(window.__p80)return;window.__p80=1;
-var PAID_NOTE='Часть сведений бесплатна, по ссылкам ниже. Остальные важные для сделки документы предоставляет собственник. Нужные платные выписки оплачиваете вы: Ситиус за свои деньги ничего не заказывает.';
+var PAID_NOTE='Часть сведений можно получить бесплатно, по ссылкам ниже. Важные для сделки документы предоставляет собственник. Платные документы, которые закон не требует для регистрации сделки, оплачиваются по согласованию сторон, обычно покупателем.';
 
 function anyHouse(){
   try{return (typeof sObjs==='function'?sObjs():[]).some(function(o){return (o&&o.otype)==='house'})||(A&&A.otype==='house')}catch(e){return false}
@@ -17924,9 +17923,15 @@ function patchGen(fn){
         const g=(U[u]||[0]);
         F=g.reduce(function(a,x){return a.concat(featOf(x,'feat'))},[]);
       }
-      if(F.indexOf('infra')>=0&&String(t).indexOf('Развитая инфраструктура')<0){
-        t=String(t).replace(/\n/,'\nРазвитая инфраструктура. ').replace(/ +\n/g,'\n');
+      t=String(t);
+      if(F.indexOf('infra')>=0){
+        if(t.indexOf('Развитая инфраструктура')<0)
+          t=t.replace(/\n/,'\nРазвитая инфраструктура. ');
+      }else{
+        t=t.replace(/Развитая инфраструктура\.\s*/g,'')
+           .replace(/[^\n.]*инфраструктур[^\n.]*\.\s*/gi,'');
       }
+      t=t.replace(/ +\n/g,'\n').replace(/\n{2,}/g,'\n');
     }catch(e){}
     return t;
   };
@@ -17939,7 +17944,7 @@ try{if(typeof genTextG==='function')genTextG=patchGen(genTextG)}catch(e){}
 // --- 3. платные выписки
 function fixPaid(h){
   h=String(h);
-  h=h.replace(/\s*\(сервис\)\./g,'. Предоставляет собственник; если нужна платная выписка, её оплачиваете вы.');
+  h=h.replace(/\s*\(сервис\)\./g,'. Важные для сделки документы предоставляет собственник. Платные документы, которые закон не требует для регистрации сделки, оплачиваются по согласованию сторон, обычно покупателем.');
   h=h.replace('Объект · проверяет сервис','Объект · сведения и выписки');
   if(h.indexOf('Объект · сведения и выписки')>=0&&h.indexOf('p80-paid')<0){
     h=h.replace('<div class="lbl">Объект · сведения и выписки</div>','<div class="lbl">Объект · сведения и выписки</div><div class="p80-note p80-paid">'+PAID_NOTE+'</div>');
@@ -17962,13 +17967,13 @@ function wrapPaid(){
     if(SCR.sec&&/сервис/.test(String(SCR.sec.i||'')))SCR.sec.i='Объект — выписки и документы · другая сторона — на этапе задатка';
   }catch(e){}
   try{
-    if(typeof MD==='object'&&MD&&MD.a&&MD.a[1]==='авто')MD.a=['m-a','выписка'];
+    if(typeof MD==='object'&&MD&&MD.a&&(MD.a[1]==='авто'||MD.a[1]==='выписка'))MD.a=['m-a','по согласованию'];
     if(typeof OBJ!=='undefined'&&Array.isArray(OBJ)){
       OBJ.forEach(function(r){
         if(!r)return;
         const plain=String(r[0]||'').replace(/<[^>]+>/g,'');
         if(/^Кадастровая стоимость/.test(plain)){r[1]='s';r[2]='link';r[3]='бесплатно'}
-        else if(r[3]==='проверим по выписке')r[3]='платную выписку оплачиваете вы';
+        else if(r[3]==='проверим по выписке'||r[3]==='платную выписку оплачиваете вы')r[3]='по согласованию';
       });
     }
   }catch(e){}
@@ -17982,6 +17987,106 @@ try{
   st.textContent='.p80-note{font-size:12.5px;line-height:1.4;margin:5px 0 6px;opacity:.9}';
   document.head.appendChild(st);
 }catch(e){}
+})();
+// p83 (3.12): особенности в тексте объявления — только если отмечены, без отрицаний;
+// платные документы: формулировка «которые закон не требует для регистрации сделки».
+(function(){
+if(window.__p83)return;window.__p83=1;
+var PAID='Платные документы, которые закон не требует для регистрации сделки, оплачиваются по согласованию сторон, обычно покупателем.';
+var NOTE='Часть сведений можно получить бесплатно, по ссылкам ниже. Важные для сделки документы предоставляет собственник. '+PAID;
+function noAutoKg(){
+  try{if(typeof A!=='undefined'&&A&&!A.fm39)A.fm39=1}catch(e){}
+}
+function featSel(u){
+  try{
+    if(typeof featOf!=='function')return (A&&A.feat)||[];
+    const U=typeof featU==='function'?featU():[[0]];
+    const g=(U[u||0]||[0]);
+    return g.reduce(function(a,x){return a.concat(featOf(x,'feat'))},[]);
+  }catch(e){return (A&&A.feat)||[]}
+}
+function wrapGen(fn){
+  if(typeof fn!=='function'||fn.__p83)return fn;
+  const w=function(){
+    noAutoKg();
+    let t=fn.apply(this,arguments);
+    try{
+      const F=featSel(arguments[0]||0);
+      t=String(t||'');
+      if(F.indexOf('infra')<0)
+        t=t.replace(/Развитая инфраструктура\.\s*/g,'').replace(/[^\n.]*инфраструктур[^\n.]*\.\s*/gi,'');
+      else if(t.indexOf('Развитая инфраструктура')<0)
+        t=t.replace(/\n/,'\nРазвитая инфраструктура. ');
+      const sch=F.indexOf('school')>=0,kg=F.indexOf('kg')>=0;
+      const schP=sch&&kg?'Рядом школа и детский сад. ':sch?'Рядом школа. ':kg?'Рядом детский сад. ':'';
+      if(schP){
+        if(/Рядом школа или детский сад\.\s*/.test(t))t=t.replace(/Рядом школа или детский сад\.\s*/g,schP);
+        else if(!/Рядом школа|детский сад/.test(t))t=t.replace(/\n/,'\n'+schP);
+      }else{
+        t=t.replace(/Рядом школа или детский сад\.\s*/g,'').replace(/Рядом школа и детский сад\.\s*/g,'').replace(/Рядом школа\.\s*/g,'').replace(/Рядом детский сад\.\s*/g,'');
+      }
+      t=t.replace(/ +\n/g,'\n').replace(/\n{2,}/g,'\n');
+    }catch(e){}
+    return t;
+  };
+  w.__p83=1;
+  return w;
+}
+try{if(typeof genText==='function')genText=wrapGen(genText)}catch(e){}
+try{if(typeof genTextG==='function')genTextG=wrapGen(genTextG)}catch(e){}
+if(typeof featMig==='function'&&!featMig.__p83){
+  const fm=featMig;
+  featMig=function(){noAutoKg();return fm.apply(this,arguments)};
+  featMig.__p83=1;
+}
+if(typeof SCR==='object'&&SCR.s3a&&typeof SCR.s3a.b==='function'&&!SCR.s3a.b.__p83){
+  const b0=SCR.s3a.b;
+  SCR.s3a.b=function(){noAutoKg();return b0.apply(this,arguments)};
+  SCR.s3a.b.__p83=1;
+}
+function scrub(h){
+  h=String(h);
+  h=h.replace(/Ситиус за свои деньги ничего не заказывает\.?\s*/g,'');
+  h=h.replace(/Нужные платные выписки оплачиваете вы:?\s*/g,'');
+  h=h.replace(/Платные выписки оплачиваете вы:?\s*/g,'');
+  h=h.replace(/если нужна платная выписка, её оплачиваете вы\.?/g,PAID);
+  h=h.replace(/платную выписку оплачиваете вы/g,'по согласованию');
+  h=h.replace(/Платные документы, не являющиеся по закону необходимыми для регистрации сделки,/g,'Платные документы, которые закон не требует для регистрации сделки,');
+  if(h.indexOf('p80-paid')>=0 && h.indexOf('которые закон не требует для регистрации сделки')<0){
+    h=h.replace(/<div class="p80-note p80-paid">[\s\S]*?<\/div>/,'<div class="p80-note p80-paid">'+NOTE+'</div>');
+  }
+  return h;
+}
+function hook(){
+  if(typeof SCR!=='object')return;
+  Object.keys(SCR).forEach(function(k){
+    const s=SCR[k];
+    if(!s||typeof s.b!=='function'||s.b.__p83p)return;
+    const b0=s.b;
+    s.b=function(){
+      noAutoKg();
+      const h=b0.apply(this,arguments);
+      try{return typeof h==='string'?scrub(h):h}catch(e){return h}
+    };
+    s.b.__p83p=1;
+  });
+  try{
+    if(typeof MD==='object'&&MD&&MD.a&&(MD.a[1]==='авто'||MD.a[1]==='выписка'))MD.a=['m-a','по согласованию'];
+    if(typeof ST==='object'&&ST&&ST.pend)ST.pend[1]='по согласованию';
+    if(typeof OBJ!=='undefined'&&Array.isArray(OBJ)){
+      OBJ.forEach(function(r){
+        if(!r)return;
+        if(r[3]==='проверим по выписке'||r[3]==='платную выписку оплачиваете вы')r[3]='по согласованию';
+      });
+    }
+    if(typeof P72_AUTO==='string'||true){
+      try{if(typeof window!=='undefined'){/* P72_AUTO is not global */}}catch(e){}
+    }
+  }catch(e){}
+}
+hook();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hook);
+setTimeout(hook,0);
 })();
 // ===== n29 END
 
