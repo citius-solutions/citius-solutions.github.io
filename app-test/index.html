@@ -2406,7 +2406,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='02.12.2026 22:50';
+var APPV='03.12.2026 19:50';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -7255,7 +7255,7 @@ chartPrices=function(j){
       norm=ar&&V.some(function(x){return x&&x.v!==x.raw});
     }catch(x){V=[];vals=[]}
     let hint='';
-    if(e.src==='an'&&vals.length)hint=`Рыночная — середина цен похожих объявлений (${vals.length} шт., от ${chM(vals[0])} до ${chM(vals[vals.length-1])})${norm?', пересчитаны на вашу площадь '+String(ar).replace('.',',')+' м² по цене за м²':''}. Коридор на графике: ±10 % от этой середины.`;
+    if(e.src==='an'&&vals.length)hint=`Рыночная — среднее цен похожих объявлений (${vals.length} шт., от ${chM(vals[0])} до ${chM(vals[vals.length-1])})${norm?', пересчитаны на вашу площадь '+String(ar).replace('.',',')+' м² по цене за м²':''}. Коридор на графике: ±10 % от этого среднего.`;
     else if(e.src==='dist'){
       try{hint=srcLine(e)}catch(x){hint=''}
     }
@@ -13982,15 +13982,18 @@ function p61makeAx(min,max){
 }
 function p61axisOf(el){
   if(el&&el._p61ax)return el._p61ax;
-  if(el&&el.dataset&&el.dataset.amin&&el.dataset.amax){
+  if(el&&el.dataset&&el.dataset.amin&&el.dataset.amax&&(+el.dataset.amax-+el.dataset.amin)>1){
     return p61makeAx(el.dataset.amin,el.dataset.amax);
   }
   const lo=+((el&&el.dataset&&el.dataset.lo)||0);
   const hi=+((el&&el.dataset&&el.dataset.hi)||0);
   const mkt=+((el&&el.dataset&&el.dataset.mkt)||0);
   // своя цена в границы не входит — шкала не едет под пальцем и после отпускания
+  // p78: без рыночных границ шкала строится от своей цены (раньше выходило 0–1,
+  // и первое же касание ручки обнуляло желаемую цену)
+  const own0=+((el&&el.dataset&&el.dataset.own)||0);
   let ax;
-  if(typeof p57axis==='function')ax=p57axis(lo,hi,mkt,0);
+  if(typeof p57axis==='function')ax=p57axis(lo,hi,mkt,(lo>0||hi>0||mkt>0)?0:own0);
   else{
     const vals=[lo,hi,mkt].filter(function(v){return +v>0});
     const lo0=vals.length?Math.min.apply(null,vals):0;
@@ -14133,6 +14136,12 @@ function p61syncNotes(own){
 }
 function p61apply(el,val,end){
   const j=p61j();
+  // p78: нулевое или пустое значение цену не стирает
+  if(!(+val>0)){
+    const keep=p61n(el&&el.dataset&&el.dataset.own);
+    if(!(keep>0))return;
+    val=keep;
+  }
   val=p61write(j,val);
   p61layout(el,val);
   if(end){
@@ -16336,10 +16345,10 @@ setTimeout(p71wrapOpen,0);
 // экран «Объект · проверяет сервис»: ЕГРН без имени собственника, без демо-данных и служебных фраз
 (function(){
 var P72_HINT='Сроки банков, Росреестра и опеки от агента не зависят. Ситиус берёт на себя работу и риски ошибок, а не ускоряет закон.';
-var P72_AUTO='Апп проверит сам по данным ЕГРН';
+var P72_AUTO='Часть сведений бесплатна, остальные важные для сделки документы предоставляет собственник. Платные выписки оплачиваете вы: Ситиус за свои деньги ничего не заказывает.';
 var P72_SELLER='Попросите продавца заказать выписку ЕГРН на Госуслугах и показать её. Выписка подписана Росреестром — подделку видно.';
 var P72_SELLER_LBL='Собственник — по выписке, которую продавец закажет на Госуслугах';
-var P72_PEND='проверим по выписке';
+var P72_PEND='платную выписку оплачиваете вы';
 
 // Срок до ключей: вся цепочка сделки (проверка 8 — при покупке, договор и банк 9, регистрация, расчёт и передача 10)
 // считается, пока этап 10 не пройден, — даже если отметки «готов» стоят у 8 и 9. Цифры — из WK(): 8 — 3–7 дн.,
@@ -16440,6 +16449,7 @@ function p72fixWorkGap(){
 function p72patchSecData(){
   try{
     if(typeof MD==='object'&&MD&&!MD.p)MD.p=['m-p','у продавца'];
+    if(typeof MD==='object'&&MD&&MD.a&&MD.a[1]==='авто')MD.a=['m-a','выписка'];
     if(typeof ST==='object'&&ST&&!ST.pend)ST.pend=['',P72_PEND];
     if(typeof OBJ==='undefined'||!OBJ||OBJ.__p72)return;
     const hrefOf=function(html,fb){
@@ -16480,7 +16490,7 @@ function p72wrapTip(){
   tipText=function(c,t){
     const s=String(t||'').replace(/<[^>]+>/g,'');
     if(c==='m-p'||/у продавца/.test(s))return P72_SELLER;
-    if(c==='m-a'||/^авто$/.test(s))return P72_AUTO;
+    if(c==='m-a'||/^(авто|выписка)$/.test(s))return P72_AUTO;
     let r=tt.apply(this,arguments);
     r=String(r||'').replace(/\s*В прототипе это пример\.?/g,'').replace(/\s*В прототипе — пример[^.]*\.?/g,'');
     if(/автоматически|загружаем/.test(s))r=r.replace(/\s*В прототипе это пример\.?/g,'')||'Апп получит эти данные сам, без вашего участия.';
@@ -17512,6 +17522,466 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 else p77hookShow();
 setTimeout(p77hookShow,0);
 try{window.P77_HINT=P77_HINT}catch(e){}
+})();
+// p78 (3.12): адрес покупки не пропадает, желаемая цена не обнуляется.
+// Причина 1 (адрес СПб из «Старта» и «Подбора»): чип «Санкт-Петербург (весь город)»
+// записывался только в список районов (A.dist), а регион покупки не задавался;
+// bReg(0) на альтернативе брал регион продаваемого объекта (дом в Ленобласти),
+// и syncO при любой перерисовке отфильтровывал чип как «чужой регион».
+// Исправление: при выборе города в покупке регион покупки записывается тоже,
+// а федеральные города («Санкт-Петербург (весь город)», «Москва (весь город)»,
+// «Севастополь (весь город)») фильтр региона не удаляет.
+// Причина 2 (цена пустая): см. p61 — шкала без рыночных границ была 0–1.
+(function(){
+if(window.__p78)return;window.__p78=1;
+var FED=['Москва','Санкт-Петербург','Севастополь'];
+function base(n){
+  return String(n||'').trim().replace(/\s*\((весь город|весь посёлок|вся деревня|всё село)\)\s*$/i,'');
+}
+function isFedChip(n){
+  return FED.indexOf(base(n))>=0&&/\(весь город\)/i.test(String(n||''));
+}
+function isBuyKey(k){
+  if(!k||k[0]==='s')return false;
+  if(k[0]==='b')return true;
+  if(k[0]==='g'){try{return typeof buys==='function'&&buys()}catch(e){return false}}
+  return false;
+}
+// 1. добавление чипа места в покупку (его вызывают и подсказки, и p54): помним регион
+try{
+  if(typeof p44add==='function'&&!p44add.__p78){
+    const a0=p44add;
+    window.p44add=p44add=function(k,name,meta){
+      const r=a0.apply(this,arguments);
+      try{
+        const nm=String(name||'');
+        if(isBuyKey(k)&&typeof locPut==='function'&&/\((весь город|весь посёлок|вся деревня|всё село)\)/i.test(nm)){
+          const b=base(nm);
+          let reg=(meta&&meta.reg)||'';
+          if(!reg&&typeof rgFind==='function')reg=rgFind(b)||'';
+          if(!reg&&FED.indexOf(b)>=0)reg=b;
+          if(reg){
+            const cur=typeof locGet==='function'?(locGet(k)||{}).reg:'';
+            if(cur!==reg){
+              locPut(k,'reg',reg);
+              if(FED.indexOf(b)>=0)locPut(k,'city','');
+            }
+            if(typeof saveSt==='function')saveSt();
+          }
+        }
+      }catch(e){try{logErr('p78-add',e)}catch(x){}}
+      return r;
+    };
+    p44add.__p78=1;
+  }
+}catch(e){}
+// 2. фильтр региона в syncO не стирает федеральные города
+try{
+  if(typeof syncO==='function'&&!syncO.__p78){
+    const s0=syncO;
+    syncO=function(){
+      let keep=null;
+      try{if(typeof buys==='function'&&buys()&&A&&Array.isArray(A.dist))keep=A.dist.filter(isFedChip)}catch(e){}
+      const r=s0.apply(this,arguments);
+      try{
+        if(keep&&keep.length){
+          const now=Array.isArray(A.dist)?A.dist:[];
+          const add=keep.filter(function(x){return now.indexOf(x)<0});
+          if(add.length)A.dist=keep.concat(now.filter(function(x){return keep.indexOf(x)<0}));
+        }
+      }catch(e){}
+      return r;
+    };
+    syncO.__p78=1;
+  }
+}catch(e){try{logErr('p78-sync',e)}catch(x){}}
+
+// 3. цена в рублях без потери разряда: «13,5» и «1,35» — миллионы, «13.500» — тысячи
+// (раньше из строки брались только цифры: «13,5» превращалось в 135 ₽).
+function p78money(v){
+  const s=String(v==null?'':v).replace(/[\u00a0\u202f]/g,' ').trim();
+  let m=s.match(/^(\d{1,3})[.,](\d{1,2})$/);
+  if(m)return Math.round(parseFloat(m[1]+'.'+m[2])*1e6);
+  m=s.match(/^(\d{1,3})[.,](\d{3})$/);
+  if(m)return +(m[1]+m[2])*1000;
+  return 0;
+}
+function p78isMoney(el){
+  if(!el||el.tagName!=='INPUT')return false;
+  const t=((el.getAttribute('aria-label')||'')+' '+(el.placeholder||'')).toLowerCase();
+  if(/адрес|площад|м²|этаж|ссылк|телефон|дней|налог|ставк|процент|срок|лет|доля/.test(t))return false;
+  return /₽|цен|бюджет|продать|сумм|задат|взнос/.test(t);
+}
+try{
+  document.addEventListener('change',function(e){
+    try{
+      const el=e.target;if(!p78isMoney(el))return;
+      const n=p78money(el.value);if(!(n>0))return;
+      el.value=String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+    }catch(x){}
+  },true);
+}catch(e){}
+window.p78money=p78money;
+})();
+// p79 (3.12): оценка своего объекта по 3–5 аналогам с площадок.
+// - минимум 3 объявления для рыночной цены (раньше хватало одного), максимум 5;
+// - рыночная цена = среднее по аналогам, вилка = от меньшей до большей;
+// - блок аналогов оформлен как оценка своего объекта, а не подбор покупки;
+// - «Объекты на площадках» убрана с «Ориентира по срокам» (Старт 4/4) и стоит на этапе 1
+//   рядом с вводом аналогов; страница в этом режиме — похожие на ваш объект,
+//   со ссылками на площадки и вводом аналогов.
+(function(){
+if(window.__p79)return;window.__p79=1;
+var MIN=3,MAX=5;
+function esc(s){return typeof hq==='function'?hq(String(s==null?'':s)):String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
+function n0(v){try{return typeof num==='function'?num(v):(parseInt(String(v||'').replace(/\D/g,''),10)||0)}catch(e){return 0}}
+function ar0(v){return parseFloat(String(v||'').replace(',','.'))||0}
+function r1e4(v){return Math.round(v/10000)*10000}
+function plural(n,a,b,c){const m=n%10,h=n%100;return m===1&&h!==11?a:(m>=2&&m<=4&&(h<10||h>20))?b:c}
+function typeOf(j){try{return (OB(j).otype)||'flat'}catch(e){return 'flat'}}
+var GEN={flat:'вашей квартиры',room:'вашей комнаты',shr:'вашей доли',house:'вашего дома'};
+var SIM={flat:'похожие квартиры',room:'похожие комнаты',shr:'похожие доли',house:'похожие дома и дачи'};
+function gen(j){return GEN[typeOf(j)]||'вашего объекта'}
+
+// --- 1. оценка: минимум 3 аналога, рыночная цена — среднее
+try{
+  if(typeof vEst==='function'&&!vEst.__p79){
+    const v1=vEst;
+    vEst=function(j){
+      const e=v1.apply(this,arguments);
+      try{
+        if(e&&e.src==='an'){
+          if(e.n<MIN){
+            e.need=MIN-e.n;
+            e.src='';e.mkt=0;e.est=0;e.lo=0;e.hi=0;e.price=e.own||0;e.over=0;
+          }else{
+            const L=vRows(j).filter(function(r){return n0(r.p)>0});
+            const P=L.map(function(r){return n0(r.p)});
+            const ar=e.ar||0;
+            const PM=L.filter(function(r){return ar0(r.a)>0}).map(function(r){return n0(r.p)/ar0(r.a)});
+            let mkt,lo,hi;
+            if(PM.length>=MIN&&ar>0){
+              const avg=PM.reduce(function(t,x){return t+x},0)/PM.length;
+              mkt=avg*ar;lo=Math.min.apply(null,PM)*ar;hi=Math.max.apply(null,PM)*ar;
+              e.ppm=avg;e.nm=PM.length;
+            }else{
+              mkt=P.reduce(function(t,x){return t+x},0)/P.length;
+              lo=Math.min.apply(null,P);hi=Math.max.apply(null,P);
+              e.nm=0;
+            }
+            e.avg=mkt;
+            e.mkt=r1e4(mkt);e.est=e.mkt;e.lo=r1e4(lo);e.hi=r1e4(hi);
+            e.price=e.mkt||e.own||0;
+            e.over=e.own&&e.mkt?Math.round((e.own/e.mkt-1)*100):0;
+          }
+        }else if(e&&!e.src&&e.n>0&&e.n<MIN){
+          e.need=MIN-e.n;
+        }
+      }catch(x){try{logErr('p79-vEst',x)}catch(y){}}
+      return e;
+    };
+    vEst.__p79=1;
+    try{window.vEst=vEst}catch(e){}
+  }
+}catch(e){}
+try{
+  if(typeof srcLine==='function'&&!srcLine.__p79){
+    const s1=srcLine;
+    srcLine=function(e){
+      try{
+        if(e&&e.src==='an'){
+          const w=typeOf(e.j);
+          const obj=w==='house'?'дома':w==='room'?'комнаты':w==='shr'?'доли':'квартиры';
+          return 'По '+e.n+' '+plural(e.n,'похожему объявлению','похожим объявлениям','похожим объявлениям')+', которые вы вставили: среднее '+((e.nm&&e.ar)?'цены за м² × площадь вашего '+(w==='house'?'дома':w==='room'?'помещения':w==='shr'?'объекта':'жилья'):'цен')+'.';
+        }
+      }catch(x){}
+      return s1.apply(this,arguments);
+    };
+    srcLine.__p79=1;
+  }
+}catch(e){}
+
+// --- 2. блок аналогов
+function rowsHtml(j,L,n){
+  let h='';
+  for(let k=0;k<n;k++){
+    const r=L[k]||{p:'',a:'',u:'',d:''};
+    const link=r.u&&/^https?:\/\//.test(r.u)?'<a href="'+esc(r.u)+'" target="_blank" rel="noopener" style="flex:0 0 auto;font-size:12px;align-self:center">открыть ↗</a>':'';
+    h+='<div class="vgrp p79-row"><div class="row vrow"><input inputmode="numeric" aria-label="Цена объявления '+(k+1)+', ₽" placeholder="цена '+(k+1)+', ₽" value="'+esc(r.p)+'" oninput="vSetR('+j+','+k+',\'p\',this.value)" onchange="rrKeep()">'
+      +'<input style="flex:0 0 76px" inputmode="decimal" aria-label="Площадь объявления '+(k+1)+', м²" placeholder="м²" value="'+esc(r.a)+'" oninput="vSetR('+j+','+k+',\'a\',this.value)" onchange="rrKeep()">'
+      +(k<L.length?'<button class="btn ghost vdel" aria-label="Убрать строку '+(k+1)+'" onclick="vDelR('+j+','+k+')">✕</button>':'<span class="vdel"></span>')+'</div>'
+      +'<div class="row vurl" style="margin:3px 0 7px">'+link
+      +'<input type="url" style="font-size:12.5px" aria-label="Ссылка на объявление '+(k+1)+'" placeholder="ссылка (по желанию)" value="'+esc(r.u||'')+'" oninput="vSetR('+j+','+k+',\'u\',this.value)" onchange="rrKeep()">'
+      +'<input style="flex:0 0 128px;font-size:12px" inputmode="numeric" aria-label="Дней в продаже, объявление '+(k+1)+'" placeholder="дней в продаже" value="'+esc(r.d||'')+'" oninput="vSetR('+j+','+k+',\'d\',this.value)" onchange="rrKeep()"></div></div>';
+  }
+  return h;
+}
+function counter(e,have){
+  if(have<MIN){
+    const need=MIN-have;
+    return '<div class="p79-cnt">Введено: '+have+'. Нужно минимум '+MIN+', добавьте ещё '+need+' '+plural(need,'объявление','объявления','объявлений')+'.</div>';
+  }
+  return '<div class="p79-cnt">Введено: '+have+' из '+MAX+'. Рыночная цена — среднее по ним.</div>';
+}
+function analogBlock(j,withSummary){
+  const e=vEst(j),L=vRows(j);
+  const have=L.filter(function(r){return n0(r.p)>0}).length;
+  const n=Math.min(Math.max(L.length,MIN),Math.max(MAX,L.length));
+  const w=typeOf(j);
+  let h='<div class="f p79-an"><div class="lbl">Аналоги '+gen(j)+' · 3–5 объявлений</div>'
+    +'<div class="hint" style="margin-bottom:5px">Найдите на площадках '+(SIM[w]||'похожие объекты')+' и вставьте цены 3–5 объявлений, площадь по возможности. Рыночная цена — среднее по ним, от неё считаем расчёты сделки. Для оценки нужно минимум '+MIN+'. Ссылка нужна, чтобы вернуться к объявлению.</div>'
+    +rowsHtml(j,L,n);
+  if(n<MAX)h+='<button class="btn ghost" style="width:100%;padding:7px;margin-top:2px;font-size:12.5px" onclick="vSetR('+j+','+n+',\'p\',\'\');show(cur,true)">+ Ещё аналог</button>';
+  h+=counter(e,have);
+  if(withSummary&&e.mkt){
+    h+='<div class="p79-sum"><b>Среднее: ~'+fmt(e.mkt)+'</b>'+(e.lo&&e.hi&&e.hi>e.lo?'<div class="hint">От '+fmt(e.lo)+' до '+fmt(e.hi)+'</div>':'')+'</div>';
+  }
+  return h+'</div>';
+}
+function openBtn(j){
+  return '<button class="btn ghost p79-onsite" style="width:100%;padding:7px;margin:6px 0 8px" onclick="A.vi='+j+';A.lsale='+j+';p79openLive()">Объекты на площадках</button>';
+}
+function patchS1a(h){
+  const box=document.createElement('div');
+  box.innerHTML=h;
+  const j=typeof vCur==='function'?vCur():0;
+  let target=null;
+  [].slice.call(box.querySelectorAll('.f')).forEach(function(f){
+    const l=f.querySelector('.lbl');
+    if(!target&&l&&/^Похожие объявления/.test((l.textContent||'').trim()))target=f;
+  });
+  const old=[].slice.call(box.querySelectorAll('button')).filter(function(b){return /Открыть похожие на площадках/.test(b.textContent||'')});
+  old.forEach(function(b){b.parentNode&&b.parentNode.removeChild(b)});
+  if(target){
+    target.insertAdjacentHTML('afterend',analogBlock(j,false)+openBtn(j));
+    target.parentNode.removeChild(target);
+  }
+  return box.innerHTML.replace(/\(мин\. – середина – макс\.\)/g,'(мин. – среднее – макс.)');
+}
+function wrapS1a(){
+  if(!(typeof SCR==='object'&&SCR.s1a&&typeof SCR.s1a.b==='function')||SCR.s1a.b.__p79)return;
+  const b0=SCR.s1a.b;
+  SCR.s1a.b=function(){
+    let h=b0.apply(this,arguments);
+    try{h=patchS1a(h)}catch(e){try{logErr('p79-s1a',e)}catch(x){}}
+    return h;
+  };
+  SCR.s1a.b.__p79=1;
+}
+
+// --- 3. «Объекты на площадках» — страница оценки своего объекта
+function liveOwn(){try{return !!(A&&A.livemode==='own'&&typeof sells==='function'&&sells())}catch(e){return false}}
+function liveJ(){try{return Math.min(A.lsale||A.vi||0,vN()-1)}catch(e){return 0}}
+window.p79openLive=function(){
+  try{A.livemode='own'}catch(e){}
+  window.__p79own=1;
+  try{go('live')}catch(e){try{show('live')}catch(x){}}
+  window.__p79own=0;
+};
+function wrapLive(){
+  if(!(typeof SCR==='object'&&SCR.live)||SCR.live.__p79)return;
+  const L=SCR.live;
+  const b0=L.b;
+  L.b=function(){
+    if(!liveOwn())return b0.apply(this,arguments);
+    try{
+      const j=liveJ();
+      return (typeof vTabs==='function'?vTabs():'')
+        +'<div class="f"><div class="lbl">Оценка '+gen(j)+'</div><div class="p79-cap">Откройте похожие объекты на площадках: параметры вашего объекта уже подставлены. Цены 3–5 найденных объявлений впишите ниже, по ним считается рыночная цена.</div></div>'
+        +(typeof saleLinks==='function'?saleLinks(j):'')
+        +analogBlock(j,true)
+        +'<button class="btn ghost" style="width:100%;padding:8px;margin-top:4px" onclick="A.vi='+j+';go(\'s1b\')">Рыночная и ваша цена</button>';
+    }catch(e){try{logErr('p79-live',e)}catch(x){}return b0.apply(this,arguments)}
+  };
+  const dT=Object.getOwnPropertyDescriptor(L,'t'),dI=Object.getOwnPropertyDescriptor(L,'i'),dN=Object.getOwnPropertyDescriptor(L,'next');
+  function prev(d,k){return d&&d.get?d.get.call(L):(d?d.value:L[k])}
+  try{
+    Object.defineProperty(L,'t',{configurable:true,get:function(){
+      if(liveOwn()){const w=typeOf(liveJ());return 'Похожие на '+(w==='house'?'ваш дом':w==='room'?'вашу комнату':w==='shr'?'вашу долю':'вашу квартиру')}
+      return prev(dT,'t');
+    }});
+    Object.defineProperty(L,'i',{configurable:true,get:function(){
+      if(liveOwn())return 'Оценка вашего объекта · аналоги с площадок';
+      return prev(dI,'i');
+    }});
+    Object.defineProperty(L,'next',{configurable:true,get:function(){
+      if(liveOwn())return function(){return 's1b'};
+      return prev(dN,'next');
+    },set:function(v){Object.defineProperty(L,'next',{configurable:true,writable:true,value:v})}});
+  }catch(e){try{logErr('p79-live-def',e)}catch(x){}}
+  L.__p79=1;
+}
+
+// --- 4. убрать кнопку со Старта 4/4
+function wrapS0d(){
+  if(!(typeof SCR==='object'&&SCR.s0d&&typeof SCR.s0d.b==='function')||SCR.s0d.b.__p79)return;
+  const b0=SCR.s0d.b;
+  SCR.s0d.b=function(){
+    let h=b0.apply(this,arguments);
+    try{h=String(h).replace(/<button[^>]*onclick="go\('live'\)"[^>]*>\s*Объекты на площадках\s*<\/button>/g,'')}catch(e){}
+    return h;
+  };
+  SCR.s0d.b.__p79=1;
+}
+// режим «своя оценка» сбрасывается при уходе со страницы и при переходе из нижней панели
+function hook(){
+  wrapS1a();wrapLive();wrapS0d();
+  if(typeof go==='function'&&!go.__p79){
+    const g1=go;
+    go=function(id){
+      try{if(id==='live'&&!window.__p79own&&A)A.livemode=''}catch(e){}
+      return g1.apply(this,arguments);
+    };
+    go.__p79=1;
+    try{window.go=go}catch(e){}
+  }
+  if(typeof show==='function'&&!show.__p79){
+    const s1=show;
+    show=function(id){
+      try{if(id&&id!=='live'&&A&&A.livemode)A.livemode=''}catch(e){}
+      return s1.apply(this,arguments);
+    };
+    show.__p79=1;
+    try{window.show=show}catch(e){}
+  }
+}
+hook();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hook);
+setTimeout(hook,0);
+try{
+  const st=document.createElement('style');
+  st.textContent='.p79-cnt{margin-top:6px;font-size:12.5px;line-height:1.4}.p79-cap{font-size:13px;line-height:1.45;margin-top:4px}.p79-sum{margin-top:8px}.p79-sum b{font-size:15px}';
+  document.head.appendChild(st);
+}catch(e){}
+window.p79analogBlock=analogBlock;
+})();
+// p80 (3.12): три правки текстов.
+// 1) Показы дома: на каждый показ закладывать 30–45 минут (для квартиры прежние 20–30).
+// 2) Продаваемый объект (квартира, комната, доля, дом, участок): «Развитая инфраструктура»
+//    наравне с «Рядом школа» и другими особенностями; попадает и в текст объявления.
+// 3) Платные выписки: Ситиус за свои деньги ничего не заказывает. Часть сведений бесплатна,
+//    остальные важные для сделки документы предоставляет собственник, нужные платные
+//    выписки оплачиваете вы.
+(function(){
+if(window.__p80)return;window.__p80=1;
+var PAID_NOTE='Часть сведений бесплатна, по ссылкам ниже. Остальные важные для сделки документы предоставляет собственник. Нужные платные выписки оплачиваете вы: Ситиус за свои деньги ничего не заказывает.';
+
+function anyHouse(){
+  try{return (typeof sObjs==='function'?sObjs():[]).some(function(o){return (o&&o.otype)==='house'})||(A&&A.otype==='house')}catch(e){return false}
+}
+
+// --- 1. показы
+function wrapS4c(){
+  if(!(typeof SCR==='object'&&SCR.s4c&&typeof SCR.s4c.b==='function')||SCR.s4c.b.__p80)return;
+  const b0=SCR.s4c.b;
+  SCR.s4c.b=function(){
+    let h=b0.apply(this,arguments);
+    try{
+      if(anyHouse()){
+        h=String(h)
+          .replace('показы подряд с интервалом 20–30 минут','показы подряд, на каждый закладывайте 30–45 минут')
+          .replace('Показы подряд с интервалом 20–30 мин','Показы подряд, на каждый 30–45 минут');
+        if(h.indexOf('p80-note')<0){
+          h=h.replace(/(<div class="lbl" style="margin-top:6px">Удобные дни и время<\/div>)/,'<div class="p80-note">На каждый показ дома закладывайте 30–45 минут.</div>$1');
+        }
+      }
+    }catch(e){try{logErr('p80-s4c',e)}catch(x){}}
+    return h;
+  };
+  SCR.s4c.b.__p80=1;
+}
+
+// --- 2. развитая инфраструктура у продаваемого объекта
+var INFRA=['infra','Развитая инфраструктура'];
+function withInfra(L){
+  if(!Array.isArray(L))return L;
+  if(L.some(function(x){return x&&x[0]==='infra'}))return L;
+  const out=L.slice();
+  let at=-1;
+  out.forEach(function(x,i){if(x&&(x[0]==='school'||x[0]==='kg'||x[0]==='park'||x[0]==='metro'))at=i});
+  if(at>=0)out.splice(at+1,0,INFRA);
+  else out.push(INFRA);
+  return out;
+}
+try{
+  if(typeof featL==='function'&&!featL.__p80){
+    const f0=featL;
+    featL=function(){return withInfra(f0.apply(this,arguments))};
+    featL.__p80=1;
+  }
+}catch(e){}
+function patchGen(fn){
+  if(typeof fn!=='function'||fn.__p80)return fn;
+  const w=function(){
+    const args=arguments;
+    let t=fn.apply(this,args);
+    try{
+      let F=[];
+      if(typeof featOf==='function'){
+        const u=args[0]||0;
+        const U=typeof featU==='function'?featU():[[0]];
+        const g=(U[u]||[0]);
+        F=g.reduce(function(a,x){return a.concat(featOf(x,'feat'))},[]);
+      }
+      if(F.indexOf('infra')>=0&&String(t).indexOf('Развитая инфраструктура')<0){
+        t=String(t).replace(/\n/,'\nРазвитая инфраструктура. ').replace(/ +\n/g,'\n');
+      }
+    }catch(e){}
+    return t;
+  };
+  w.__p80=1;
+  return w;
+}
+try{if(typeof genText==='function')genText=patchGen(genText)}catch(e){}
+try{if(typeof genTextG==='function')genTextG=patchGen(genTextG)}catch(e){}
+
+// --- 3. платные выписки
+function fixPaid(h){
+  h=String(h);
+  h=h.replace(/\s*\(сервис\)\./g,'. Предоставляет собственник; если нужна платная выписка, её оплачиваете вы.');
+  h=h.replace('Объект · проверяет сервис','Объект · сведения и выписки');
+  if(h.indexOf('Объект · сведения и выписки')>=0&&h.indexOf('p80-paid')<0){
+    h=h.replace('<div class="lbl">Объект · сведения и выписки</div>','<div class="lbl">Объект · сведения и выписки</div><div class="p80-note p80-paid">'+PAID_NOTE+'</div>');
+  }
+  return h;
+}
+function wrapPaid(){
+  if(typeof SCR!=='object')return;
+  Object.keys(SCR).forEach(function(k){
+    const s=SCR[k];
+    if(!s||typeof s.b!=='function'||s.b.__p80p)return;
+    const b0=s.b;
+    s.b=function(){
+      const h=b0.apply(this,arguments);
+      try{return typeof h==='string'?fixPaid(h):h}catch(e){return h}
+    };
+    s.b.__p80p=1;
+  });
+  try{
+    if(SCR.sec&&/сервис/.test(String(SCR.sec.i||'')))SCR.sec.i='Объект — выписки и документы · другая сторона — на этапе задатка';
+  }catch(e){}
+  try{
+    if(typeof MD==='object'&&MD&&MD.a&&MD.a[1]==='авто')MD.a=['m-a','выписка'];
+    if(typeof OBJ!=='undefined'&&Array.isArray(OBJ)){
+      OBJ.forEach(function(r){
+        if(!r)return;
+        const plain=String(r[0]||'').replace(/<[^>]+>/g,'');
+        if(/^Кадастровая стоимость/.test(plain)){r[1]='s';r[2]='link';r[3]='бесплатно'}
+        else if(r[3]==='проверим по выписке')r[3]='платную выписку оплачиваете вы';
+      });
+    }
+  }catch(e){}
+}
+function hook(){wrapS4c();wrapPaid()}
+hook();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hook);
+setTimeout(hook,0);
+try{
+  const st=document.createElement('style');
+  st.textContent='.p80-note{font-size:12.5px;line-height:1.4;margin:5px 0 6px;opacity:.9}';
+  document.head.appendChild(st);
+}catch(e){}
 })();
 // ===== n29 END
 
