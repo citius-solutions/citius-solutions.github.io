@@ -1,6 +1,6 @@
 // ===== Ситиус · реальная отправка заявок (звонок / заказ услуги) → Yandex Cloud Functions (РФ) → почта владельца
 // LEADS_URL — адрес функции Yandex Cloud (https://functions.yandexcloud.net/<id>). Пока пустой — честный режим «не отправлено».
-const LEADS_URL='https://functions.yandexcloud.net/__YC_FUNCTION_ID__';
+const LEADS_URL='https://functions.yandexcloud.net/d4er32saq4116ddr72n3';
 const LEADS_Q='sitius-leadq';
 // Возвращает Promise<{ok:boolean,id?:string}>. Запрос — text/plain, чтобы не было CORS preflight.
 function sendLead(lead){
