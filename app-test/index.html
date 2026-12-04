@@ -2962,7 +2962,7 @@ function phMask(ev,el,k){let d=phDig(el.value);const was=el.dataset.d||'';
 const CHN={call:'Звонок',tg:'Telegram',max:'MAX'};
 function cBtns(ctx){const c=ctx?`A.ctx='${hq(ctx).replace(/'/g,'')}';`:'';const hs=`(function(){var s=document.getElementById('sheet');if(s)s.style.display='none'})();`;
  return `<div class="cbtns"><button class="btn primary" style="width:100%;padding:9px" onclick="${hs}${c}A.sent=0;A.cbvia='call';go('cb')">Перезвоните мне</button>
- <div class="row" style="margin-top:6px"><button class="btn ghost" style="padding:8px" onclick="${hs}${c}A.sent=0;A.cbvia='tg';go('cb')">Написать в Telegram</button><a class="btn ghost" style="padding:8px;text-align:center;text-decoration:none" href="https://max.ru/channel_citiusrealty" target="_blank" rel="noopener">Написать в MAX ↗</a></div>
+ <div class="row" style="margin-top:6px"><button class="btn ghost" style="padding:8px" onclick="${hs}${c}A.sent=0;A.cbvia='tg';go('cb')">Написать в Telegram</button><a class="btn ghost" style="padding:8px;text-align:center;text-decoration:none" href="https://max.ru/channel_citiusrealty" target="_blank" rel="noopener">Написать в MAX ↗</a><a class="btn ghost" style="padding:8px;text-align:center;text-decoration:none" href="https://vk.me/citius.solutions" target="_blank" rel="noopener">Написать в ВК ↗</a></div>
  <div class="hint" style="margin-top:5px">MAX откроет канал Ситиуса — напишите там сами, заявку из Аппа в MAX мы пока не принимаем. Работаем ежедневно 09:00–21:00. Можно и позвонить: <a href="tel:${TEL}">${TELH}</a></div></div>`}
 contactBtns=function(ctx){return `<div class="f"><div class="lbl">Как связаться</div>${cBtns()}</div>`};
 // окно «Нужна помощь человека» (статичная разметка): вместо одной кнопки tel: — три способа
@@ -3852,9 +3852,9 @@ function csKey(e){if(e.key==='Escape')csClose()}
 function csNav(){/* закрыть окно и перейти */csClose()}
 const CS_PD='Имена, телефоны, почта и ники в облако не сохраняются — только шаги и ответы. Вход действует 180 дней.';
 function csView(){const on=authOn(),a=on?authGet():null,v=CS.v,em=hq(AU.email||'');const msg=`${AU.err?`<div class="cs-err" id="auerr" role="alert">${hq(AU.err)}</div>`:''}${AU.msg?`<div class="cs-ok" role="status">${hq(AU.msg)}</div>`:''}`;
- if(v==='menu')return ['Связаться или продолжить',csBtn('📞 Связаться',"csGo('contact')",'pri','звонок, Telegram, MAX')+csBtn('📲 Открыть на другом устройстве',"csGo('dev')",'','телефон, планшет, компьютер')+(typeof SUP_ON!=='undefined'&&SUP_ON?csBtn('🛠 Сообщить о проблеме',"csGo('sup')",'','если что-то не работает'):'')];
+ if(v==='menu')return ['Связаться или продолжить',csBtn('📞 Связаться',"csGo('contact')",'pri','звонок, Telegram, MAX, ВК')+csBtn('📲 Открыть на другом устройстве',"csGo('dev')",'','телефон, планшет, компьютер')+(typeof SUP_ON!=='undefined'&&SUP_ON?csBtn('🛠 Сообщить о проблеме',"csGo('sup')",'','если что-то не работает'):'')];
  if(v==='contact'){const go=(via)=>`csClose();A.ctx='шапка: связаться';A.sent=0;A.cbvia='${via}';go('cb')`;
-  return ['Связаться с Ситиусом',csBtn('Перезвоните мне',go('call'),'pri')+csBtn('Написать в Telegram',go('tg'),'','напишем вам сами')+(typeof TGQ!=='undefined'&&TGQ?csLink('Задать вопрос в Telegram ↗',TGQ_URL,'бот Ситиуса'):'')+csLink('Написать в MAX ↗','https://max.ru/channel_citiusrealty','канал Ситиуса')+(typeof openCitiusOpros==='function'?csBtn('Быстрый вопрос сотруднику','csClose();openCitiusOpros()'):'')
+  return ['Связаться с Ситиусом',csBtn('Перезвоните мне',go('call'),'pri')+csBtn('Написать в Telegram',go('tg'),'','напишем вам сами')+(typeof TGQ!=='undefined'&&TGQ?csLink('Задать вопрос в Telegram ↗',TGQ_URL,'бот Ситиуса'):'')+csLink('Написать в MAX ↗','https://max.ru/channel_citiusrealty','канал Ситиуса')+csLink('Написать в ВК ↗','https://vk.me/citius.solutions','сообщество Ситиуса')+(typeof openCitiusOpros==='function'?csBtn('Быстрый вопрос сотруднику','csClose();openCitiusOpros()'):'')
    +`<div class="cs-h">Ежедневно 09:00–21:00 · <a href="tel:${TEL}">${TELH}</a></div>`+csMore('MAX откроет канал Ситиуса — напишите там сами: заявки из Аппа в MAX мы пока не принимаем.')]}
  if(v==='dev')return ['Открыть на другом устройстве',(on?csBtn('QR-код для другого устройства',"csGo('qr')",'pri','наведите камеру другого телефона'):csBtn('Войти',"csGo('login')",'pri','ответы будут на всех ваших устройствах'))
    +csBtn('Отправить себе ссылку','dealShare()')+csBtn('Сохранить файл','dealSaveHtml()')+csBtn('Открыть файл','dealOpen()','','с другого устройства')+'<div id="dealst" class="cs-h" role="status"></div>'
@@ -4366,7 +4366,7 @@ function helpMiniPaint(){
 <button type="button" class="hp-b" onclick="${goCb('tg')}">Написать в Telegram</button>
 ${opros}
 <details class="hp-more"><summary>Услуги на этом шаге</summary><div class="hp-opts"></div></details>
-<div class="hp-links"><a href="https://max.ru/channel_citiusrealty" target="_blank" rel="noopener">Написать в MAX ↗</a>${tgq}</div>
+<div class="hp-links"><a href="https://max.ru/channel_citiusrealty" target="_blank" rel="noopener">Написать в MAX ↗</a> <a href="https://vk.me/citius.solutions" target="_blank" rel="noopener">Написать в ВК ↗</a>${tgq}</div>
 </div>`;
  const box=inn.querySelector('.hp-opts');
  if(box&&optHold.firstChild)box.appendChild(optHold.firstChild);
