@@ -724,7 +724,7 @@ function orgList(list){return `<div class="f"><div class="lbl">Куда идти
 SCR.addr={st:-14,t:'Адреса организаций',i:'Готовые адреса, часы и маршрут',b:()=>`
  <div class="card"><b>Что откроется</b><br>Для каждой организации в вашем пути: адрес, часы работы, телефон, запись и как добраться. Без этого всё то же можно найти самостоятельно.</div>
  <div class="opt" style="display:block;cursor:pointer" onclick="A.ctx='открыть адреса организаций';A.sent=0;go('cb')"><b>Показать адреса после звонка в Ситиус · бесплатно</b><div class="hint">10–15 минут, ни к чему не обязывает.</div></div>
- <div class="opt" style="display:block;cursor:pointer" onclick="A.addrOpen=1;go('s2c')"><b>Разовая плата за путь сделки</b><div class="hint">Сумму определяет Ситиус (в прототипе оплата не подключена). Если позже заключите агентский договор, мы зачтём её в стоимость.</div></div>
+ <div class="opt" style="display:block;cursor:pointer" onclick="A.addrOpen=1;go('s2c')"><b>Разовая плата за путь сделки</b><div class="hint">Сумму определяет Ситиус. Если позже заключите агентский договор, мы зачтём её в стоимость.</div></div>
  <div class="opt" style="display:block"><b>С агентским договором — включено</b><div class="hint">Отдельно платить не нужно.</div></div>`,next:()=>'s2c'};
 const NBFIRST=`<div class="card"><b>Сначала нам, потом застройщику</b><br>Если думаете о покупке с Ситиусом, напишите нам до звонка или визита в отдел продаж. Застройщик закрепляет покупателя за тем, кто обратился первым. Агент может получить лучшую цену и более интересный объект, чем покупатель без агента, а для вас его работа при покупке новостройки бесплатна. Если вы уже связались с застройщиком, в этом ЖК агент может не суметь помочь.<div class="row" style="margin-top:5px"><a class="btn ghost" style="text-align:center;text-decoration:none;padding:6px;font-size:11.5px" href="tel:+79215725085">Позвонить</a><button class="btn ghost" style="padding:6px;font-size:11.5px" onclick="A.ctx='новостройка: до контакта с застройщиком';A.sent=0;go('cb')">Когда перезвонить</button></div></div>`;
 
@@ -2406,7 +2406,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='03.12.2026 21:31';
+var APPV='04.12.2026 23:47';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -3699,8 +3699,7 @@ function abHtml(){
   </div>
   <p class="ab-filmcap"><b>Ситиус — ваш Bentley в мире недвижимости</b><br>Ручная работа, ощущение материала и инженерия тишины — все грани бриллианта на своём месте.</p>
 
-  <p class="ab-eye">Почему Ситиус</p>
-  <h2 class="ab-h">Почему Ситиус</h2>
+    <h2 class="ab-h">Почему Ситиус</h2>
   <div class="ab-stats" role="list">
     <div role="listitem"><b>с 2005</b><span>года</span></div>
     <div role="listitem"><b>20+</b><span>лет опыта</span></div>
@@ -3721,8 +3720,7 @@ function abHtml(){
     <div><b>Деликатно</b><span>Особенно когда в деле семья, наследство или сложная история.</span></div>
     <div><b>С вниманием к деталям</b><span>Юридическая чистота, структура и спокойный финал.</span></div>
   </div>
-  <p class="ab-eye">Отзывы</p>
-  <h2 class="ab-h">Отзывы</h2>
+    <h2 class="ab-h">Отзывы</h2>
   <blockquote class="ab-rev">
     <p>«Отличные консультации и помощь! Никуда не надо ехать! Или сами приезжают, или по телефону всё объяснят!»</p>
     <footer>Иннок, 12 ноября 2026 · <a href="https://yandex.ru/maps/org/sitius_nedvizhimost/145197855496/reviews/" target="_blank" rel="noopener">Яндекс Карты</a></footer>
@@ -3862,7 +3860,7 @@ function csView(){const on=authOn(),a=on?authGet():null,v=CS.v,em=hq(AU.email||'
  if(v==='login'||v==='mail'){if(on)return ['Вы вошли',`<div class="cs-who">${hq(a.who||'')}</div>${msg}`+(AU.has?csBtn('Загрузить сохранённое','auLoad()','pri'):'')+csBtn('QR-код для другого устройства',"csGo('qr')",AU.has?'':'pri')+csBtn('Сохранить сейчас','auSave()','',a.saved?'сохранено '+auT(a.saved):'')+csBtn('<b class="cs-oi" aria-hidden="true">⎋</b> Выйти','auOut()','out')];
   // владелец 17:10 МСК: только вход и код, без пояснений; Telegram — одной мелкой ссылкой
   if(AU.step!=='code')return ['Вход',`<input id="auemail" class="cs-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Электронная почта" aria-label="Электронная почта" value="${em}" oninput="AU.email=this.value.trim()" onkeydown="if(event.key==='Enter')auMail()">${csPd()}${csBtn(AU.busy?'Отправляем…':'Получить код','auMail()','pri')}${msg}`];
-  return ['Вход',`<input id="aucode" class="cs-in cs-code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" placeholder="Код из письма" aria-label="Код из письма" value="${hq(AU.code||'')}" oninput="AU.code=this.value.replace(/\\D/g,'');if(AU.code.length===6)auMailV()">${csBtn(AU.busy?'Проверяем…':'Войти','auMailV()','pri')}${msg}<div class="cs-row cs-c"><button type="button" class="cs-lnk" onclick="AU.code='';auMail()">Отправить ещё раз</button></div>`]}
+  return ['Вход',`<input id="aucode" class="cs-in cs-code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" placeholder="Код из письма" aria-label="Код из письма" value="${hq(AU.code||'')}" oninput="AU.code=this.value.replace(/\\D/g,'');if(AU.code.length===6)auMailV()">${csBtn(AU.busy?'Проверяем…':'Войти','auMailV()','pri')}${msg}<div class="cs-h">Если письма с кодом нет, загляните в папку «Спам».</div><div class="cs-row cs-c"><button type="button" class="cs-lnk" onclick="AU.code='';auMail()">Отправить ещё раз</button></div>`]}
  if(v==='qr'){if(!on)return ['QR-код',csBtn('Войти',"csGo('login')",'pri')];
   return ['QR-код для другого устройства',(AU.qr?`<div class="cs-qr">${AU.qr}</div><div class="cs-h" style="text-align:center">Наведите камеру другого устройства. Действует 10 минут, один раз.</div><div class="cs-h cs-url"><a href="${hq(AU.qrl)}">${hq(AU.qrl)}</a></div>`:`<div class="cs-h" role="status">${AU.busy?'Готовим QR-код…':''}</div>`)+msg+(AU.qr?'':csBtn('Сделать QR-код','auQr()','pri'))]}
  if(v==='sup'&&typeof supView==='function')return supView(msg);
