@@ -16,5 +16,5 @@ function leadRetry(){if(!LEADS_URL)return;let q=[];try{q=JSON.parse(localStorage
  q.forEach(b=>fetch(LEADS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign(b,{retry:1}))}).then(r=>r.json()).then(r=>{if(!r.ok)leadQueue(b)}).catch(()=>leadQueue(b)))}
 setTimeout(leadRetry,3000);
 // Запасной путь, если отправка не удалась: письмо и звонок напрямую (текст заявки уже вставлен)
-function leadFallbackHtml(text){const m='mailto:citius.solutions@yandex.ru?subject='+encodeURIComponent('Заявка из приложения')+'&body='+encodeURIComponent(text);
+function leadFallbackHtml(text){const m='mailto:citius.solutions.inn@yandex.ru?subject='+encodeURIComponent('Заявка из приложения')+'&body='+encodeURIComponent(text);
  return `<div class="hint err" role="alert">Не получилось отправить заявку через интернет. Позвоните нам: <a href="tel:+79215725085">+7 921 572-50-85</a> или <a href="${m}">отправьте письмо</a> — текст заявки уже подставлен.</div>`}

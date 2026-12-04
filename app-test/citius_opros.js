@@ -9,7 +9,7 @@
   var TELH = '+7 921 572-50-85';
   var TG = 'https://t.me/citiusrealty';
   var MAX = 'https://max.ru/channel_citiusrealty';
-  var MAIL = 'citius.solutions@yandex.ru';
+  var MAIL = 'citius.solutions.inn@yandex.ru';
   var PRIVACY = '/app-test/privacy.html';
 
   var OBJ = ['Квартира', 'Комната', 'Дом', 'Дача', 'Доля'];
