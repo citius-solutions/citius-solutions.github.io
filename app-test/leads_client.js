@@ -1,6 +1,6 @@
-// ===== Ситиус · реальная отправка заявок (звонок / заказ услуги) → Apps Script → Telegram-бот + почта владельца
-// LEADS_URL — адрес веб-приложения Apps Script (…/macros/s/…/exec). Пока пустой — честный режим «не отправлено».
-const LEADS_URL='https://script.google.com/macros/s/AKfycbzA8ot_zMJwTqcMp8YwNQ7MOIRmHcXO5e39qAmmSduxfCwik9ikWuVX_DCyd6JNljEj/exec';
+// ===== Ситиус · реальная отправка заявок (звонок / заказ услуги) → Yandex Cloud Functions (РФ) → почта владельца
+// LEADS_URL — адрес функции Yandex Cloud (https://functions.yandexcloud.net/<id>). Пока пустой — честный режим «не отправлено».
+const LEADS_URL='https://functions.yandexcloud.net/__YC_FUNCTION_ID__';
 const LEADS_Q='sitius-leadq';
 // Возвращает Promise<{ok:boolean,id?:string}>. Запрос — text/plain, чтобы не было CORS preflight.
 function sendLead(lead){

@@ -2901,10 +2901,10 @@ const REGA_T='Архивная справка о зарегистрирован�
 
 // ===== n29 23.11.2026 BEGIN: правки по прогону продажи квартиры (адрес, звонок, ник, перенос, оценка, нотариус, площадки, итог, SMS)
 // >>> leads_client.js (генерируется insert.py из app_spec/leads_backend/client/; URL — из secrets/leads_url.txt)
-// ===== Ситиус · реальная отправка заявок (звонок / заказ услуги) → Apps Script → Telegram-бот + почта владельца
-// LEADS_URL — адрес веб-приложения Apps Script (…/macros/s/…/exec). Пока пустой — честный режим «не отправлено».
+// ===== Ситиус · реальная отправка заявок (звонок / заказ услуги) → Yandex Cloud Functions (РФ) → почта владельца
+// LEADS_URL — адрес функции Yandex Cloud (https://functions.yandexcloud.net/<id>). Пока пустой — честный режим «не отправлено».
 (function(){try{if(/[#&]realsend/.test(location.hash))sessionStorage.setItem('sitius-realsend','1')}catch(e){}})();
-const LEADS_URL=(navigator.webdriver&&!(function(){try{return sessionStorage.getItem('sitius-realsend')}catch(e){return null}})())?'':'https://script.google.com/macros/s/AKfycbzA8ot_zMJwTqcMp8YwNQ7MOIRmHcXO5e39qAmmSduxfCwik9ikWuVX_DCyd6JNljEj/exec';
+const LEADS_URL=(navigator.webdriver&&!(function(){try{return sessionStorage.getItem('sitius-realsend')}catch(e){return null}})())?'':'https://functions.yandexcloud.net/__YC_FUNCTION_ID__';
 const LEADS_Q='sitius-leadq';
 // Возвращает Promise<{ok:boolean,id?:string}>. Запрос — text/plain, чтобы не было CORS preflight.
 function sendLead(lead){
@@ -3620,7 +3620,7 @@ addEventListener('resize',()=>{try{auBtnSync()}catch(e){}});addEventListener('or
 setTimeout(()=>{try{auBtnPlace()}catch(e){}},50);setTimeout(()=>{try{auBtnPlace()}catch(e){}},1500);
 {const sh=show;show=function(){const x=sh.apply(this,arguments);try{auBtnPlace()}catch(e){}return x}}
 document.head.insertAdjacentHTML('beforeend','<style>.top .brand{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#loginbtn{box-sizing:border-box;min-height:0;min-width:0;height:28px;line-height:25px;white-space:nowrap}@media (min-width:700px){#loginbtn{height:36px;line-height:33px;padding:0 16px}}</style>');
-const TGQ=1;  // кнопка «Задать вопрос в Telegram» — только после деплоя Code.gs v2.1 (N29_TGQ=1)
+const TGQ=0;  // кнопка «Задать вопрос в Telegram» отключена: бэкенд в РФ (Yandex Cloud) не опрашивает Telegram-бота
 // ---------- n29 (23.11 15:35) · верхняя кнопка — меню: «Связаться с Ситиусом» (те же кнопки cBtns) + «Продолжить на другом устройстве» (вход, ссылка, файл)
 const TGQ_URL='https://t.me/citius_zayavki_bot?start=q';
 const tgqBtn=()=>TGQ?`<a class="btn ghost tgq" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:8px;text-align:center;text-decoration:none" href="${TGQ_URL}" target="_blank" rel="noopener">Задать вопрос в Telegram ↗</a><div class="hint" style="margin-top:3px">Откроется бот Ситиуса: нажмите «Старт» и напишите вопрос — сотрудник свяжется с вами.</div>`:'';
@@ -3861,7 +3861,7 @@ function csView(){const on=authOn(),a=on?authGet():null,v=CS.v,em=hq(AU.email||'
    +csMore('Ответы хранятся в этом браузере. Ссылка и файл открывают приложение с вашими ответами на другом устройстве. В них — ваши личные данные: отправляйте только себе.')];
  if(v==='login'||v==='mail'){if(on)return ['Вы вошли',`<div class="cs-who">${hq(a.who||'')}</div>${msg}`+(AU.has?csBtn('Загрузить сохранённое','auLoad()','pri'):'')+csBtn('QR-код для другого устройства',"csGo('qr')",AU.has?'':'pri')+csBtn('Сохранить сейчас','auSave()','',a.saved?'сохранено '+auT(a.saved):'')+csBtn('<b class="cs-oi" aria-hidden="true">⎋</b> Выйти','auOut()','out')];
   // владелец 17:10 МСК: только вход и код, без пояснений; Telegram — одной мелкой ссылкой
-  if(AU.step!=='code')return ['Вход',`<input id="auemail" class="cs-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Электронная почта" aria-label="Электронная почта" value="${em}" oninput="AU.email=this.value.trim()" onkeydown="if(event.key==='Enter')auMail()">${csPd()}${csBtn(AU.busy?'Отправляем…':'Получить код','auMail()','pri')}${msg}<div class="cs-row cs-c"><button type="button" class="cs-lnk" onclick="csGo('tg')">Войти через Telegram</button></div>`];
+  if(AU.step!=='code')return ['Вход',`<input id="auemail" class="cs-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Электронная почта" aria-label="Электронная почта" value="${em}" oninput="AU.email=this.value.trim()" onkeydown="if(event.key==='Enter')auMail()">${csPd()}${csBtn(AU.busy?'Отправляем…':'Получить код','auMail()','pri')}${msg}`];
   return ['Вход',`<input id="aucode" class="cs-in cs-code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" placeholder="Код из письма" aria-label="Код из письма" value="${hq(AU.code||'')}" oninput="AU.code=this.value.replace(/\\D/g,'');if(AU.code.length===6)auMailV()">${csBtn(AU.busy?'Проверяем…':'Войти','auMailV()','pri')}${msg}<div class="cs-row cs-c"><button type="button" class="cs-lnk" onclick="AU.code='';auMail()">Отправить ещё раз</button></div>`]}
  if(v==='tg'){if(on)return ['Вы вошли',`<div class="cs-who">${hq(a.who||'')}</div>`+csBtn('Готово','csClose()','pri')];
   const link=AU.nonce&&AU.tg!=='expired'?csLink('Открыть бота в Telegram ↗',hq(AU.link),'нажмите «Старт» (или «Запустить») — код придёт сразу'):csBtn(AU.busy?'Готовим ссылку…':'Получить ссылку на бота','auTg()','pri');
@@ -4257,7 +4257,7 @@ function supLead(txt,contact){
  if(SUP.shot)summary.push(['Скриншот',SUP_SHOT?'приложен (ссылка ниже)':'выбран, не передан (лимит сервера)']);
  // контакт обязателен на текущем бэкенде: если человек его не указал, передаём «не указан»
  const L={kind:'🛠 Поддержка',svc:'Поддержка',contact:contact||'не указан',phone:ph,ctx:txt.slice(0,180),summary};
- if(SUP_SHOT&&SUP.shot)L.shot=SUP.shot;   // v2.2: сервер кладёт скриншот в Google Drive и ставит ссылку в заявку
+ if(SUP_SHOT&&SUP.shot)L.shot=SUP.shot;   // сервер прикладывает скриншот к письму (Yandex Cloud, без Google Drive)
  return L}
 function supSend(){
  const ta=document.getElementById('suptxt');if(ta)SUP.txt=ta.value;const ct=document.getElementById('supct');if(ct)SUP.contact=ct.value.trim();
