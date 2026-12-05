@@ -509,7 +509,7 @@ const SPB=[['Адмиралтейский',150,1,762,1],['Василеостро
 // [название, location Циан, проверен?, город Авито (путь), проверен?]
 const LO=[['Кудрово',244909,1,'kudrovo',1],['Мурино',100288,1,'murino',1],['Девяткино',null,0,null,0],['Новое Девяткино',241787,1,'novoe_devyatkino',0],['Бугры',30576,1,'bugry',0],['Янино-1',1231394,1,'yanino-1',0],['Сертолово',175868,1,'sertolovo',0],['Всеволожск',null,0,'vsevolozhsk',1]];
 A.dist=A.dist||[];A.flist=A.flist||[];
-const n0=v=>+String(v||'').replace(/\D/g,'')||0;
+const n0=v=>+String(v||'').replace(/[.,]\d{1,2}\s*$/,'').replace(/\D/g,'')||0;
 // v5.2: диапазон цены по умолчанию = оценка / бюджет ±1 000 000 ₽ (решение владельца 14.11.2026)
 const PSPAN=1000000;
 function saleIn(){if(A.goal!=='alt')return 0;const pe=priceEst();return pe?pe.mkt:sellPrice()}
@@ -820,7 +820,7 @@ const AGX={0:'Опытный агент с первого разговора в�
 function agxCard(n){return `<div class="card agx"><b>Что здесь даёт опыт агента</b><br>${(kBuy()&&A.kcnt!=='2'&&A.kcnt!=='3'&&AGXK1[n])||(kMode()&&AGXK[n])||(nbMode()&&AGXN[n])||AGX[n]} Всё это можно попробовать сделать и самому — по шагам приложения.</div>`}
 function priceEst(){const ppm=compsPPM();
  if(!ppm.length)return null;const med=ppm[Math.floor(ppm.length/2)];const k={none:-.05,cos:0,good:.05}[A.rep||'cos'];const b=med*sArea()*(1+k);return {fast:b*.97,mkt:b,max:b*1.05}}
-const r10=v=>fmt(Math.round(v/10000)*10000);const num=v=>+String(v||'').replace(/\D/g,'')||0;
+const r10=v=>fmt(Math.round(v/10000)*10000);const num=v=>+String(v||'').replace(/[.,]\d{1,2}\s*$/,'').replace(/\D/g,'')||0;
 SCR.sum={st:-7,t:'Ваш реалистичный вариант',i:'Итог этапов 0–1 · ориентир, не оферта',b:()=>{const pe=sells()?priceEst():null;const t=workTotals();
  const bud=budget();const L=STAGES.filter(s=>s.show()&&!done.has(s.n));
  return `${sells()?`<div class="f"><div class="lbl">Вы можете получить за ${sObjs().length>1?'свои объекты':'свою '+objWord(1)}</div><div class="big">${pe?r10(pe.fast)+' – '+r10(pe.max):'—'}</div><div class="hint">${pe?'По вашим аналогам и поправкам; цена сделки обычно ниже цены объявления. Ориентир, не оценка.':'Заполните аналоги на этапе 1.'}</div></div>`:''}
@@ -889,7 +889,7 @@ function acqBlock(i,opts,full){const o=OB(i);oNorm(o);const B=o.acqs;
  ${B.length>1?`<div class="lbl" style="margin-top:6px">Доли сейчас</div>${chipsO(i,'dmode',[['merge','Объединены — продаю объект целиком'],['split','Доля выделена или разделена']])}`:''}<div class="hint">${B.includes('inh')?'Наследство: укажите дату смерти наследодателя — с неё считается срок владения, а не с даты свидетельства. ':''}${B.includes('gift')?'Дар от близкого родственника — супруг, родители, дети, бабушки и дедушки, внуки, братья и сёстры: налога при получении нет, минимальный срок владения для продажи без налога — 3 года (ст. 217.1 и п. 18.1 ст. 217 НК РФ, ст. 14 СК РФ). ':''}${B.includes('gift2')?'Дар от другого человека — например, тётя, дядя, друг: при получении платят НДФЛ 13 % с кадастровой стоимости, минимальный срок владения — 5 лет, если нет другого основания для 3 лет (ст. 217.1 НК РФ). ':''}${B.length>1?'По общему правилу: если доли объединены и вы продаёте объект целиком, срок владения считается с более ранней доли; если долю выделили или разделили — с более поздней даты. ':(full?'Дата регистрации права — из выписки ЕГРН или свидетельства. ':'Год, когда вы стали собственником. Нужно для налога с продажи.')}</div></div>`}
 function pDate(v){if(!v)return null;if(/^\d{4}$/.test(String(v).trim()))return new Date(+v,11,31);const d=new Date(v);return isNaN(d)?null:d}
 const frac=t=>{const m=String(t||'').match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/);return m&&+m[2]?+m[1]/+m[2]:null};
-function bRows(o){oNorm(o);const now=new Date();const mk=(b,d,x)=>{const min=A.kids2==='y'?0:(['inh','gift','priv','rent'].includes(b)||A.sole==='y'?3:5);let yrs=null,till=null;if(d){yrs=(now-d)/31557600000;till=new Date(d);till.setFullYear(till.getFullYear()+min)}return Object.assign({b,d,yrs,min,till,ok:yrs!==null&&yrs>=min,sh:''},x||{})};
+function bRows(o){oNorm(o);const now=new Date();const mk=(b,d,x)=>{const min=A.kids2==='y'?0:(['inh','gift','priv','rent'].includes(b)||A.sole==='y'?3:5);let yrs=null,till=null;if(d){yrs=(now-d)/31557600000;till=new Date(d);till.setFullYear(till.getFullYear()+min)}return Object.assign({b,d,yrs,min,till,ok:ownOk(d,min),sh:''},x||{})};
  if(o.acqs.length<2)return o.acqs.map(b=>mk(b,pDate(o.ad[b])));const mode=o.dmode==='split'?'split':'merge';const D=o.acqs.map(b=>[b,pDate(o.ad[b])]);
  if(D.some(x=>!x[1]))return [mk(o.acqs[0],null,{mode})];D.sort((a,c)=>a[1]-c[1]);const [b,d]=mode==='merge'?D[0]:D[D.length-1];return [mk(b,d,{mode,raw:o.ad[b]})]}
 function allRows(){const R=[];sObjs().forEach((o,j)=>bRows(o).forEach(r=>R.push(Object.assign(r,{j}))));return R}
@@ -1737,10 +1737,13 @@ const FEES={
   {r:'Тюменская область',k:1,from:2026,law:'Закон от 28.11.2025 № 81',conf:'pravo.gov.ru'},
   {r:'Новгородская область',k:1,from:2026,law:'Областной закон от 28.11.2025 № 746-ОЗ',conf:'publication.pravo.gov.ru'},
   {r:'Курская область',k:1,from:2026,law:'Закон от 08.11.2025 № 72-ЗКО',conf:'pravo.gov.ru'},
-  {r:'Ростовская область',k:1,from:2026,law:'ст. 9.4 закона от 10.05.2012 № 843-ЗС в ред. закона от 28.11.2025 № 374-ЗС',conf:'pravo.gov.ru, ФНС rn61'}]},
+  {r:'Ростовская область',k:1,from:2026,law:'ст. 9.4 закона от 10.05.2012 № 843-ЗС в ред. закона от 28.11.2025 № 374-ЗС',conf:'pravo.gov.ru, ФНС rn61'},
+  {r:'Республика Башкортостан',k:1,from:2027,law:'закон Республики Башкортостан, подписан 30.11.2026',conf:'ufacitynews.ru'},
+  {r:'Костромская область',k:1,from:2027,law:'закон Костромской области, принят 26.11.2026',conf:'kosoblduma.ru'},
+  {r:'Пензенская область',k:1,from:2027,law:'закон Пензенской области, принят 16.10.2026',conf:'penzavzglyad.ru'}]},
  // Цены услуг — показываются только на карточке заказа после нажатия. null — цена не утверждена.
  svcPrice:{taxlow:'10–20 % от сэкономленной суммы, не менее 15 000 ₽',taxcalc:'10–20 % от сэкономленной суммы, не менее 15 000 ₽',mortgage:'1–3 % от суммы одобренного кредита, не менее 50 000 ₽',refin:'1–3 % от суммы кредита, не менее 50 000 ₽'},
- svcFree:{taxlow:'Клиентам Ситиуса по агентскому договору базовый расчёт бесплатно',taxcalc:'Клиентам Ситиуса по агентскому договору базовый расчёт бесплатно',mortgage:'Клиентам Ситиуса по агентскому договору — 1 %, не менее 30 000 ₽',refin:'Клиентам Ситиуса — 1 %, не менее 30 000 ₽'},
+ svcFree:{taxlow:'По агентскому договору с Ситиусом базовый расчёт бесплатно',taxcalc:'По агентскому договору с Ситиусом базовый расчёт бесплатно',mortgage:'По агентскому договору с Ситиусом — 1 %, не менее 30 000 ₽',refin:'Для тех, кто работает с Ситиусом, — 1 %, не менее 30 000 ₽'},
  // НДФЛ с продажи и вычеты (ст. 210, 220, 224 НК РФ) — проверено 16.11.2026 по nalog.gov.ru и consultant.ru
  tax:{r1:13,r2:15,th:2400000,saleDed:1000000,buyDed:2000000,intDed:3000000},
  platforms:{cian:'собственнику бесплатно 1 объявление в категории',avito:'обычно 1 бесплатное в год в подкатегории; дальше цена по региону',ya:'СПб и ЛО: 1 бесплатное за 182 дня, срок 365 дней',dom:{text:'1 бесплатное в категории, далее от',price:99,days:30}}};
@@ -2295,10 +2298,11 @@ function dedCalc(){const T=FEES.tax,r=T.r1/100;
 // пп. 1 п. 1, пп. 1–3 п. 2 ст. 220 НК (вычет 1 млн, доли); п. 2 ст. 207, п. 3 ст. 224 НК (183 дня, 30 %); проценты по ипотеке в расходах — ФНС rn33 (2026), письмо Минфина 13.09.2011 № 03-04-08/4-166.
 var FNS_CALC='https://www.nalog.gov.ru/rn77/service/ndflcalc/';
 function minYrs(b){return ['inh','gift','priv','rent'].includes(b)||A.sole==='y'?3:5}
-bRows=function(o){oNorm(o);const now=new Date();const mk=(b,d,x)=>{const min=minYrs(b);let yrs=null,till=null;if(d){yrs=(now-d)/31557600000;till=new Date(d);till.setFullYear(till.getFullYear()+min)}return Object.assign({b,d,yrs,min,till,ok:yrs!==null&&yrs>=min,sh:''},x||{})};
+function ownOk(d,min){if(!d||isNaN(d))return false;const u=d.getUTCHours()===0&&d.getUTCMinutes()===0&&d.getUTCSeconds()===0,y=u?d.getUTCFullYear():d.getFullYear(),m=u?d.getUTCMonth():d.getMonth(),dd=u?d.getUTCDate():d.getDate(),n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())>=new Date(y+min,m,dd)}
+bRows=function(o){oNorm(o);const now=new Date();const mk=(b,d,x)=>{const min=minYrs(b);let yrs=null,till=null;if(d){yrs=(now-d)/31557600000;till=new Date(d);till.setFullYear(till.getFullYear()+min)}return Object.assign({b,d,yrs,min,till,ok:ownOk(d,min),sh:''},x||{})};
  if(o.acqs.length<2)return o.acqs.map(b=>mk(b,pDate(o.ad[b])));const mode=o.dmode==='split'?'split':'merge';const D=o.acqs.map(b=>[b,pDate(o.ad[b])]);
  if(D.some(x=>!x[1]))return [mk(o.acqs[0],null,{mode})];D.sort((a,c)=>a[1]-c[1]);const [b,d]=mode==='merge'?D[0]:D[D.length-1];return [mk(b,d,{mode,raw:o.ad[b]})]};
-var KIDS_C=[['kc0','1. У вас или супруга двое или больше детей до 18 лет (до 24, если учатся очно; признанные судом недееспособными — в любом возрасте), или вы сами — один из таких детей. Возраст — на день регистрации продажи'],
+var KIDS_C=[['kc0','1. У вас или супруга двое или больше детей до 18 лет (до 24, если учатся очно; признанные судом недееспособными — в любом возрасте), или вы сами — один из таких детей. Возраст — на день регистрации продажи; ребёнок, который родится после продажи, но до 30 апреля следующего года, тоже считается'],
  ['kc1','2. Другое жильё или доля куплены (договор купли-продажи или мены) на вас или семью и право зарегистрировано в год продажи или до 30 апреля следующего года — или полностью оплачен договор долевого участия или ЖСК'],
  ['kc2','3. Новое жильё больше проданного по общей площади или по кадастровой стоимости — с учётом долей вас, супруга и детей'],
  ['kc3','4. Кадастровая стоимость проданного жилья — не больше 50 млн ₽ (всего жилья, даже если продаёте долю)'],
@@ -2317,9 +2321,9 @@ function taxStatus(){const RR=allRows(),known=RR.length&&RR.every(r=>r.yrs!==nul
 function parseFrac(v){const t=String(v||'').replace(',','.').trim();let m=t.match(/^(\d+)\s*\/\s*(\d+)$/);if(m){const a=+m[1],b=+m[2];return b&&a>0&&a<=b?a/b:0}m=t.match(/^(\d+(?:\.\d+)?)\s*%$/);if(m){const x=+m[1]/100;return x>0&&x<=1?x:0}const x=parseFloat(t);return x>0&&x<1?x:0}
 taxFrac=function(j){j=j||0;const o=OB(j);return o.otype==='shr'?(parseFrac(o.shf)||1):1};
 // коэффициент к кадастру — по региону, где продавец живёт (прописан) на день регистрации
-function taxYear(){return new Date().getFullYear()}
+function taxYear(){try{if(typeof p68taxYear==='function')return p68taxYear()}catch(e){}return new Date().getFullYear()}
 function resReg(){return A.treg||sReg(0)}
-kadK=function(){const r=resReg(),y=taxYear(),e=FEES.kadK.ref.find(x=>x.r===r&&x.from<=y);return {r,k:e?e.k:FEES.kadK.base,known:!!e,e}};
+kadK=function(){const r=resReg(),y=taxYear(),e=FEES.kadK.ref.find(x=>x.r===r&&x.from<=y),n=e?null:FEES.kadK.ref.find(x=>x.r===r&&x.from>y);return {r,k:e?e.k:FEES.kadK.base,known:!!e,e,soon:n||null}};
 function taxObjs(st){const R=st.RR;const n=sObjs().length||1;const J=[...new Set(R.filter(r=>!r.ok).map(r=>r.j))];return J.length?J:(st.known?[]:Array.from({length:n},(_,j)=>j))}
 function tv(j,k){return num(OB(j)[k])}
 function tIn(j,k,lab,ph,hint){return `<div class="lbl" style="margin-top:6px">${lab}</div><input inputmode="decimal" aria-label="${hq(lab)}" placeholder="${hq(ph)}" value="${hq(OB(j)[k]||'')}" oninput="OB(${j})['${k}']=this.value" onchange="show(cur,true)">${hint?`<div class="hint">${hint}</div>`:''}`}
@@ -2341,7 +2345,7 @@ function TAXCALC_B(){const st=taxStatus(),T=FEES.tax,K=kadK(),mu=sObjs().length>
   ${tIn(j,'tkad',sh?'Кадастровая стоимость всей квартиры на 1 января года продажи, ₽':'Кадастровая стоимость на 1 января года продажи, ₽','из выписки ЕГРН',sh?'Для доли берём кадастр × вашу долю.':'')}
   ${A.resid==='n'?'':tIn(j,'texp',exL,'например, 4 500 000','Можно включить уплаченные проценты по ипотеке, взятой на покупку этого жилья, — нужны кредитный договор, справка банка об уплаченных процентах и платёжки'+law('пп. 2 п. 2 ст. 220 НК')+'. Часть, оплаченную маткапиталом, не включают.')}</div>`}).join('');
  const regOpts=RG_ALL.map(r=>`<option${r===resReg()?' selected':''}>${r}</option>`).join('');
- const regF=`<div class="f"><div class="lbl">Где вы прописаны на день регистрации сделки</div><select aria-label="Регион, где вы прописаны" onchange="A.treg=this.value;show(cur,true)" style="width:100%;padding:8px;border-radius:8px">${regOpts}</select><div class="hint">Коэффициент к кадастру берут по региону, где живёт продавец, а не где объект${law('п. 9 ст. 214.10 НК, письмо Минфина 03-04-05/37481')}. ${K.known?'Коэффициент '+String(K.k).replace('.',',')+' — '+K.e.law+'.':'Берём общий 0,7'+law('п. 5 ст. 214.10 НК')+' — уточните коэффициент вашего региона: регион может поднять его до 1.'}</div></div>`;
+ const regF=`<div class="f"><div class="lbl">Где вы прописаны на день регистрации сделки</div><select aria-label="Регион, где вы прописаны" onchange="A.treg=this.value;show(cur,true)" style="width:100%;padding:8px;border-radius:8px">${regOpts}</select><div class="hint">Коэффициент к кадастру берут по региону, где живёт продавец, а не где объект${law('п. 9 ст. 214.10 НК, письмо Минфина 03-04-05/37481')}. ${K.known?'Коэффициент '+String(K.k).replace('.',',')+' — '+K.e.law+'.':'Берём общий 0,7'+law('п. 5 ст. 214.10 НК')+(K.soon?' — но с 1 января '+K.soon.from+' года в вашем регионе коэффициент 1: если сделка будет зарегистрирована в '+K.soon.from+' году или позже, считают от 100 % кадастровой стоимости ('+K.soon.law+').':' — уточните коэффициент вашего региона: регион может поднять его до 1.')}</div></div>`;
  const c=taxCalc();let res='';
  if(c.t!==null){const ln=c.R.map(r=>`<br><span class="hint">${mu?vLab(r.j)+': ':''}доход ${mln(r.inc)}${r.kb&&r.kb>=r.pr?' — по кадастру'+(r.sh?' × доля':'')+' × '+String(c.K.k).replace('.',','):''}</span>`).join('');
   res=c.nr?`<div class="card tcres"><b>Налог: ${c.t?fmt(c.t):'0 ₽'}</b>${ln}<br><span class="hint">30\u00a0% со всей суммы, без вычетов и расходов — вы в России меньше 183 дней в году${law('п. 3 ст. 224 НК')}.</span></div>`
@@ -2406,7 +2410,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='04.12.2026 23:47';
+var APPV='05.12.2026 11:26';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -2618,7 +2622,7 @@ function soleOf(o){return o&&o!==A?o.sole:A.sole}
 function minYrs(b,o){return ['inh','gift','priv','rent'].includes(b)||soleOf(o||A)==='y'?3:5}
 {const br=bRows;bRows=function(o){const s=A.sole;A.sole=soleOf(o);try{return br(o)}finally{A.sole=s}}}
 {const ab=acqBlock;acqBlock=function(i,opts,full){const h=ab(i,opts,full);const o=OB(i);if(!(o.acqs||[]).some(b=>!['inh','gift','priv','rent'].includes(b)))return h;
- return h+`<div class="f"><div class="lbl">Единственное жильё${(A.so||[]).length?' · '+oRef(i):''}</div>${chipsO(i,'sole',[['y','Да'],['n','Нет']])}</div>`}}
+ return h+`<div class="f"><div class="lbl">Единственное жильё${(A.so||[]).length?' · '+oRef(i):''}</div>${chipsO(i,'sole',[['y','Да'],['n','Нет']])}<div class="hint">Единственное — если на день регистрации продажи ни у вас, ни у супруга нет другого жилья или доли в нём. Жильё, купленное за 90 дней до этого дня, не считается${law('пп. 4 п. 3 ст. 217.1 НК')}.</div></div>`}}
 {const sb=SCR.s10b.b;SCR.s10b.b=function(){return sb.apply(this,arguments).replace(/\s*<div class="f"><div class="lbl">Единственное жильё<\/div><div class="chips">(?:<span[^>]*>[^<]*<\/span>)*<\/div><\/div>/,'')}}
 // №70: «N комнат: договор и деньги» — комнаты всех покупок, а не только первой
 kDeal=function(){let r=0,s=0;if(sells())sObjs().forEach(o=>{if(o.otype==='room')r++;else if(o.otype==='shr')s++});
@@ -16161,8 +16165,8 @@ function p70dedHtml(){
   const when=nd
     ?('<b>Примерно за '+yrs+' '+p70yrsWord(yrs)+'</b> <span class="hint">— если НДФЛ за год около '+fmt(ny)+'. За год вернут не больше уплаченного НДФЛ, остаток переносится на следующие годы'+law('п. 9 ст. 220 НК')+'.</span>')
     :'<div class="p70-dcndfl">Возвращают из уплаченного НДФЛ, остаток переносится на следующие годы</div>';
-  const res=pr||it?('<div class="card dcres"><b>Вернут всего: '+(fmt(tot)||'0 ₽')+'</b>'
-    +'<div class="hint">С покупки: '+(r1?fmt(r1)+' — '+T.r1+'\u00a0% от '+sp(b1)+'\u00a0₽':'0 ₽')+(pr>rest?' (лимит '+sp(rest)+'\u00a0₽'+(used?' с учётом уже полученного':'')+')':'')+'</div>'
+  const res=pr||it?('<div class="card dcres"><b>Вернут всего: '+(tot?fmt(tot):'0 ₽')+'</b>'
+    +'<div class="hint">С покупки: '+(r1?fmt(r1)+' — '+T.r1+'\u00a0% от '+sp(b1)+'\u00a0₽':'0 ₽')+(pr>rest?(rest?' (лимит '+sp(rest)+'\u00a0₽'+(used?' с учётом уже полученного':'')+')':' (вычет на покупку уже получен полностью)'):'')+'</div>'
     +'<div class="hint">С процентов по ипотеке: '+(A.dc_intu==='y'?'0 ₽ — вычет по процентам дают только один раз':r2?fmt(r2)+' — '+T.r1+'\u00a0% от '+sp(b2)+'\u00a0₽'+(it>T.intDed?' (лимит '+sp(T.intDed)+'\u00a0₽)':''):'0 ₽')+'</div>'
     +when+'</div>'):'';
   return '<div class="f dcalc"><div class="lbl">Посчитаю сам · калькулятор вычета</div><div class="hint">Как у ДОМ.РФ: по ставке '+T.r1+'\u00a0%. Работает без интернета, ничего не отправляется.</div>'
@@ -18148,4 +18152,14 @@ setTimeout(hook,0);
  const ph=document.getElementById('phone')||document.body;ph.appendChild(o);
  o.querySelector('#resgo').onclick=()=>o.remove();
  o.querySelector('#resnew').onclick=()=>{window.__noSave=1;wipeProgress();try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}location.reload()};})();
+
+// ---------- 05.12.2026 · доступность: у полей без подписи для чтения с экрана берём ближайший заголовок поля или подсказку в поле
+(function(){
+ function nm(e){let n=e;for(let k=0;k<4&&n&&n.id!=='body';k++){let p=n.previousElementSibling;while(p){const l=p.matches&&p.matches('.lbl')?p:(p.querySelector?p.querySelector(':scope > .lbl, :scope > .c21-qhead .lbl'):null);if(l){const t=(l.textContent||'').replace(/\s+/g,' ').trim();if(t)return t}p=p.previousElementSibling}n=n.parentElement}
+  return (e.placeholder||'').trim()}
+ let tm=0;function fix(){tm=0;try{document.querySelectorAll('input:not([aria-label]):not([type=hidden]):not([type=checkbox]):not([type=radio]),select:not([aria-label]),textarea:not([aria-label])').forEach(e=>{if(e.id&&document.querySelector('label[for="'+e.id+'"]'))return;if(e.closest('label'))return;const t=nm(e);if(t)e.setAttribute('aria-label',t.slice(0,140))})}catch(x){}}
+ function sched(){if(!tm)tm=setTimeout(fix,250)}
+ try{new MutationObserver(sched).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ sched();
+})();
 </script><script id="sw-reg">if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})});navigator.serviceWorker.addEventListener("message",function(e){if(e.data!=="sitius-upd"||document.getElementById("updbar"))return;var d=document.createElement("div");d.id="updbar";d.setAttribute("role","status");d.style.cssText="position:fixed;left:10px;right:10px;bottom:12px;z-index:9999;background:#1e2f4a;color:#f7f3ea;border:1.5px solid #c9a46a;border-radius:12px;padding:10px 12px;font:600 14px/1.35 system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.35)";d.innerHTML="<span style=\"flex:1\">Вышла новая версия Аппа. Ответы сохранятся.</span><button style=\"background:#c9a46a;color:#1e2f4a;border:0;border-radius:9px;padding:8px 12px;font:700 14px system-ui,sans-serif\">Обновить</button>";d.querySelector("button").onclick=function(){location.reload()};document.body.appendChild(d)})}</script></body></html>
