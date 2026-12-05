@@ -1717,7 +1717,7 @@ const PLAIN=[['Нотариус сам подаёт документы в Рос
 // ===== 16.11.2026 (21): все пошлины и тарифы — в одном месте (FEES); у госпошлины — источник, год и ссылка на проверку
 const FEES={
  year:2026,
- duty:{amount:4000,cond:'кадастр. стоимость ≤ 20 млн ₽',src:'ст. 333.33 НК РФ',url:'https://rosreestr.gov.ru'},
+ duty:{amount:4000,cond:'кадастр. стоимость ≤ 20 млн ₽',over:'если выше 20 млн ₽ — 0,02 % кадастра, но не менее 0,02 % цены сделки и не более 500 000 ₽',src:'пп. 22 п. 1 ст. 333.33 НК РФ',url:'https://rosreestr.gov.ru'},
  notarySPb:{pct:'0,5',min:300,max:20000,upth:10000},
  // Коэффициент к кадастровой стоимости для дохода от продажи. База 0,7 (п. 5 ст. 214.10 НК РФ); регион вправе изменить его своим законом (п. 9 ст. 214.10 НК РФ) — от 0 до 1.
  // Применяется по месту жительства продавца (письма Минфина от 15.04.2025 № 03-04-05/37481, от 05.06.2025 № 03-04-05/55305). В интерфейсе — одна строка (KADLINE);
@@ -1750,8 +1750,8 @@ const FEES={
 const rub=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₽';
 const dutySrc=()=>`по ${FEES.duty.src}, на ${FEES.year} год · <a href="${FEES.duty.url}" target="_blank" rel="noopener">Проверить актуальную на сайте Росреестра</a>`;
 const FEE_RX=[
- ['<b>Госпошлина:</b> 4 000 ₽ за право (кадастр. стоимость ≤ 20 млн ₽)',()=>`<b>Госпошлина:</b> ${rub(FEES.duty.amount)} за право (${FEES.duty.cond}) — ${dutySrc()}`],
- ['Госпошлина — оплачивает покупатель, реквизиты дадут в МФЦ',()=>`Госпошлина — ${rub(FEES.duty.amount)} за право (${FEES.duty.cond}; по ${FEES.duty.src}, на ${FEES.year} год), оплачивает покупатель, реквизиты дадут в МФЦ · <a href="${FEES.duty.url}" target="_blank" rel="noopener">Проверить актуальную на сайте Росреестра</a>`],
+ ['<b>Госпошлина:</b> 4 000 ₽ за право (кадастр. стоимость ≤ 20 млн ₽)',()=>`<b>Госпошлина:</b> ${rub(FEES.duty.amount)} за право (${FEES.duty.cond}); ${FEES.duty.over} — ${dutySrc()}`],
+ ['Госпошлина — оплачивает покупатель, реквизиты дадут в МФЦ',()=>`Госпошлина — ${rub(FEES.duty.amount)} за право (${FEES.duty.cond}; ${FEES.duty.over}; по ${FEES.duty.src}, на ${FEES.year} год), оплачивает покупатель, реквизиты дадут в МФЦ · <a href="${FEES.duty.url}" target="_blank" rel="noopener">Проверить актуальную на сайте Росреестра</a>`],
  ['<b>Тарифы СПб</b>: 0,5 % цены (мин. 300, макс. 20 000 ₽) + УПТХ ≈ 10 000 ₽',()=>{const n=FEES.notarySPb;return `<b>Тарифы СПб</b>: ${n.pct} % цены (мин. ${n.min}, макс. ${rub(n.max)}) + УПТХ ≈ ${rub(n.upth)}`}],
  ['<b>Циан</b> — собственнику бесплатно 1 объявление в категории',()=>'<b>Циан</b> — '+FEES.platforms.cian],
  ['<b>Авито</b> — обычно 1 бесплатное в год в подкатегории; дальше цена по региону',()=>'<b>Авито</b> — '+FEES.platforms.avito],
@@ -2351,7 +2351,7 @@ function TAXCALC_B(){const st=taxStatus(),T=FEES.tax,K=kadK(),mu=sObjs().length>
   res=c.nr?`<div class="card tcres"><b>Налог: ${c.t?fmt(c.t):'0 ₽'}</b>${ln}<br><span class="hint">30\u00a0% со всей суммы, без вычетов и расходов — вы в России меньше 183 дней в году${law('п. 3 ст. 224 НК')}.</span></div>`
   :`<div class="card tcres"><b>Налог: ${c.t?fmt(c.t):'0 ₽'}</b>${ln}<br><span class="hint">Вариант 1 · вычет ${mln(c.d1)}: (${mln(c.inc)} − ${mln(c.d1)}) → ${fmt(c.t1)}${ndflSplit(c.b1)}</span>${c.t2!==null?`<br><span class="hint">Вариант 2 · расходы по документам: ${mln(c.b2)} → ${fmt(c.t2)}${ndflSplit(c.b2)}</span>`:''}<br><span class="hint">Выгоднее: вариант ${c.best}. Вычет 1 млн\u00a0₽ — в сумме за год на всё проданное жильё${law('пп. 1 п. 2 ст. 220 НК')}.</span></div>`}
  return `<div class="f tcalc"><div class="lbl">Посчитаю сам · налог с продажи</div><div class="hint">${J.length<(sObjs().length||1)?'Считаем только объекты, по которым срок владения не прошёл.':'Срок владения ещё не прошёл или не указан — считаем налог.'} Ставка — ${T.r1}\u00a0%, с части дохода за год больше ${mln(T.th)}\u00a0₽ — ${T.r2}\u00a0%.</div></div>
- ${regF}${rows}${res}<div class="hint" style="margin-top:6px;font-size:11px">Ориентир, не решение налоговой. <a href="${FNS_CALC}" target="_blank" rel="noopener">Проверить в калькуляторе ФНС</a></div>`}
+ ${regF}${rows}${res}${mu&&c.t!==null&&!c.nr?'<div class="p-mix">Если по объектам выгодны разные схемы — расходы по одному и вычет 1 млн по другому, — налог может быть ниже. Это посчитает консультант Ситиус.</div>':''}<div class="hint" style="margin-top:6px;font-size:11px">Ориентир, не решение налоговой. <a href="${FNS_CALC}" target="_blank" rel="noopener">Проверить в калькуляторе ФНС</a></div>`}
 SCR.s10c.b=()=>{const st=taxStatus();
  if(st.free)return `<div class="card">${st.why==='kids'?KIDS_LINE():NOTAX}</div>${st.RR.length>1?`<div class="hint">${taxLines()}</div>`:''}<div class="hint">Сомневаетесь в сроке, в том, как получено жильё, или в условиях льготы, — лучше проверить.</div>${taxChkBtn()}`;
  const self=A.taxself;const c=self?taxCalc():null;
@@ -2410,7 +2410,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='05.12.2026 11:30';
+var APPV='05.12.2026 11:45';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -3161,7 +3161,7 @@ notaryCard=function(mand,why){return `<div class="ntr"><b>Нотариус: ${ma
 function ntarFee(p){const n=FEES.notarySPb,r=parseFloat(String(n.pct).replace(',','.'))/100;return Math.round(Math.min(n.max,Math.max(n.min,p*r)))}
 SCR.ntar={st:-6,t:'Тарифы и госпошлина',i:'Суммы на '+FEES.year+' год',b:()=>{const n=FEES.notarySPb,d=FEES.duty;const pe=sells()?priceEst():null;const p=pe?pe.mkt:0;
  return `<div class="card"><b>Нотариальное удостоверение договора · Санкт-Петербург</b><br>Тариф: ${n.pct} % цены договора, не меньше ${rub(n.min)} и не больше ${rub(n.max)}.<br>Услуги правового и технического характера (УПТХ): около ${rub(n.upth)} ${T('t-warn','уточните заранее')}${p?`<div class="hint" style="margin-top:4px">При рыночной цене ${fmt(p)}: тариф ${rub(ntarFee(p))} + УПТХ около ${rub(n.upth)}.</div>`:''}</div>
- <div class="card"><b>Госпошлина за регистрацию права</b><br>${rub(d.amount)} за право (${d.cond}) — ${dutySrc()}</div>
+ <div class="card"><b>Госпошлина за регистрацию права</b><br>${rub(d.amount)} за право (${d.cond}); ${d.over} — ${dutySrc()}</div>
  <div class="hint">В других регионах суммы УПТХ другие — уточните у нотариуса.</div>`},next:()=>'path'};
 // ---------- n29 · перенос на другое устройство: ссылка или файл, которые сами открывают Апп с вашими ответами (без сервера)
 const APPURL='https://www.citius-solution.ru/app-test/';
@@ -3346,7 +3346,7 @@ const PL_BLT={sec:'Квартира, вторичка',flat:'Квартира, �
 function planBuyObjs(){if(!(buys()||A.goal==='new'))return [];const n=A.goal==='new'?1:bN();const R=[];
  for(let j=0;j<n;j++){let lt='sec',loc='';try{lt=A.goal==='new'?'new':bLt(j);loc=bLocLine(j)}catch(e){}R.push({t:PL_BLT[lt]||'Объект',loc})}return R}
 function planBudget(){if(!buys())return [];const R=[];try{const b=budget();if(b){const [lo,hi]=buyRange(b);R.push(['Бюджет покупки','~'+fmt(b)]);if(lo&&hi)R.push(['Ищем в диапазоне',fmt(lo)+' – '+fmt(hi)]);const f=strip(budgetFormula());if(f)R.push(['Как посчитан',f])}else R.push(['Бюджет покупки','ещё не указан — этап 0'])}catch(e){}return R}
-function planCosts(){const R=[],d=FEES.duty,n=FEES.notarySPb;R.push(['Госпошлина за регистрацию',fmt(d.amount)+' · '+d.cond+' · '+d.src]);
+function planCosts(){const R=[],d=FEES.duty,n=FEES.notarySPb;R.push(['Госпошлина за регистрацию',fmt(d.amount)+' · '+d.cond+' · '+d.over+' · '+d.src]);
  let nt=false;try{nt=needNotaryDeal()}catch(e){}
  if(nt){const spb=(sells()?sReg(0):'')==='Санкт-Петербург'||A.reg==='Санкт-Петербург';R.push(['Нотариус',spb?'обязателен: тариф '+n.pct+' % от цены, мин. '+fmt(n.min)+', макс. '+fmt(n.max)+' + правовая и техническая работа ≈'+fmt(n.upth):'обязателен: тариф и стоимость работы уточняйте у нотариуса'])}
  if(sells()){R.push(['Налог с продажи',num(A.taxsum)?'по вашему расчёту: '+fmt(num(A.taxsum)):'нужен ли и сколько — посчитаем на этапе «Налог» (бесплатно)'])}
@@ -18161,5 +18161,108 @@ setTimeout(hook,0);
  function sched(){if(!tm)tm=setTimeout(fix,250)}
  try{new MutationObserver(sched).observe(document.body,{childList:true,subtree:true})}catch(e){}
  sched();
+})();
+
+// ---------- 05.12.2026 · ответы владельца: контраст мелкого золота в светлой теме; мелкие числа в полях цены и кадастра = млн
+(function(){
+  if(window.__pQ1245)return;window.__pQ1245=1;
+  if(!document.getElementById('p-q1245-css')){
+    const st=document.createElement('style');st.id='p-q1245-css';
+    st.textContent=
+      /* Мелкий золотой текст в светлой теме — #876832 (уже в палитре как тёмное золото), контраст ≥ 4,5:1 на слоновой кости и белом. Крупные заголовки и тёмная тема не меняются. */
+      '[data-theme=light] .ab-eye,'+
+      '[data-theme=light] .ab-n,'+
+      '[data-theme=light] #body .card.agx.c19-agxsum summary,'+
+      '[data-theme=light] #cmpsheet .cs-more summary,'+
+      '[data-theme=light] #cmpsheet .pdc a,'+
+      '[data-theme=light] #cmpsheet .cs-h a,'+
+      '[data-theme=light] #cmpsheet .cs-lnk,'+
+      '[data-theme=light] #sheet.help-mini .hp-more>summary,'+
+      'html[data-theme="light"] #phone #body .planpaper .lbl,'+
+      'html[data-theme="light"] #phone #body .planpaper .pp-br,'+
+      'html[data-theme="light"] #phone #body .planpaper a{color:#876832!important}'+
+      '.p-mix{margin-top:6px;font-size:12.5px;line-height:1.4}'+
+      '.p-mln{margin:3px 0 0;font-size:12px;line-height:1.35}';
+    document.documentElement.appendChild(st);
+  }
+
+  const SKIP=/расход|процент|вычет|ндфл|доход|зарплат|задат|взнос|пошлин|долг|бюджет|доплат|площад|м²|этаж|доли|доля|ищу от|ищу до|налог получилось|комисс|оклад/;
+  const HIT=/кадастров|цен[аыуе] прода|цен[аыуе] вашей доли|цен[аыуе] покупк|хочу продать|хотите продать|ваша цена|цен[аыуе] в объявл|цен[аыуе] объявлен|цен[аыуе] найденн/;
+  function isPriceKadField(el){
+    if(!el||el.tagName!=='INPUT')return false;
+    const t=((el.getAttribute('aria-label')||'')+' '+(el.placeholder||'')).toLowerCase();
+    if(SKIP.test(t))return false;
+    return HIT.test(t);
+  }
+  function pMlnPrice(v){
+    const s=String(v==null?'':v).replace(/[\u00a0\u202f]/g,' ').trim().toLowerCase();
+    if(!s)return null;
+    if(/(млн|миллион|тыс|т\.?\s*р|\bк\b|\bk\b|млрд)/.test(s)){
+      try{if(typeof p28money==='function'){const n=p28money(s);if(n)return {n:n,scaled:false}}}catch(e){}
+      return null;
+    }
+    if(/₽|руб/.test(s))return null;
+    const m=s.match(/^(\d+(?:[ ]\d{3})*)([.,]\d{1,2})?$/);
+    if(!m)return null;
+    const n=parseFloat(m[1].replace(/ /g,'')+(m[2]?m[2].replace(',','.'):''));
+    if(!isFinite(n)||n<=0)return null;
+    if(n<1000)return {n:Math.round(n*1e6),scaled:true};
+    return {n:Math.round(n),scaled:false};
+  }
+  window.pMlnPrice=pMlnPrice;
+  const spM=n=>{try{if(typeof sp==='function')return sp(n)}catch(e){}return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')};
+  function pMlnHint(el,rec){
+    let h=el.nextElementSibling;
+    if(!h||!h.classList||!h.classList.contains('p-mln')){
+      h=document.createElement('div');h.className='hint p-mln';
+      el.insertAdjacentElement('afterend',h);
+    }
+    if(rec&&rec.scaled){h.textContent='= '+spM(rec.n)+' ₽';h.hidden=false}
+    else{h.textContent='';h.hidden=true}
+  }
+  function pMlnScan(root){
+    try{(root||document).querySelectorAll('input').forEach(el=>{if(isPriceKadField(el))pMlnHint(el,pMlnPrice(el.value))})}catch(e){}
+  }
+  document.addEventListener('input',function(e){
+    try{const el=e.target;if(!isPriceKadField(el))return;pMlnHint(el,pMlnPrice(el.value))}catch(x){}
+  },true);
+  document.addEventListener('change',function(e){
+    try{
+      const el=e.target;if(!isPriceKadField(el))return;
+      const rec=pMlnPrice(el.value);if(!rec||!rec.scaled){pMlnHint(el,rec);return}
+      const shown=spM(rec.n);
+      if(el.value!==shown){
+        el.value=shown;
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      pMlnHint(el,null);
+    }catch(x){}
+  });
+  try{
+    const sh=show;
+    show=function(){
+      const r=sh.apply(this,arguments);
+      try{pMlnScan(document.getElementById('body')||document)}catch(e){}
+      return r;
+    };
+  }catch(e){}
+  try{
+    const _tv=tv;
+    tv=function(j,k){
+      if(k==='tprice'||k==='tkad'){
+        try{const p=pMlnPrice(OB(j)[k]);if(p&&p.n)return p.n}catch(e){}
+      }
+      return _tv.apply(this,arguments);
+    };
+  }catch(e){}
+  try{
+    if(typeof wrapHint==='function'){
+      const wh=wrapHint;
+      wrapHint=function(el){
+        if(el&&el.classList&&el.classList.contains('p-mix'))return;
+        return wh.apply(this,arguments);
+      };
+    }
+  }catch(e){}
 })();
 </script><script id="sw-reg">if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})});navigator.serviceWorker.addEventListener("message",function(e){if(e.data!=="sitius-upd"||document.getElementById("updbar"))return;var d=document.createElement("div");d.id="updbar";d.setAttribute("role","status");d.style.cssText="position:fixed;left:10px;right:10px;bottom:12px;z-index:9999;background:#1e2f4a;color:#f7f3ea;border:1.5px solid #c9a46a;border-radius:12px;padding:10px 12px;font:600 14px/1.35 system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.35)";d.innerHTML="<span style=\"flex:1\">Вышла новая версия Аппа. Ответы сохранятся.</span><button style=\"background:#c9a46a;color:#1e2f4a;border:0;border-radius:9px;padding:8px 12px;font:700 14px system-ui,sans-serif\">Обновить</button>";d.querySelector("button").onclick=function(){location.reload()};document.body.appendChild(d)})}</script></body></html>
