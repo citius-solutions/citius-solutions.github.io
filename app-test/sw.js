@@ -1,5 +1,5 @@
 // Ситиус · Сделка без агента — работа без интернета. Версия кэша меняется при каждой публикации.
-const V='sitius-app-fe5741c999ca';
+const V='sitius-app-b980ff3133f9';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const DOCS=['privacy.html','consent.html','terms.html']; // документы читаются и без сети; не обязательны для установки
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'}))).then(()=>Promise.all(DOCS.map(d=>c.add(new Request('./'+d,{cache:'reload'})).catch(()=>{}))))).then(()=>self.skipWaiting()))});
@@ -19,4 +19,5 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;c
   if(r.mode==='navigate'){ // документы (privacy.html, consent.html, terms.html): сначала сеть, без сети — сохранённая копия; Апп в кэше не подменяют
     if(DOCS.some(d=>u.pathname===BASE+d)){e.respondWith(fetch(r).catch(()=>caches.match('./'+u.pathname.slice(BASE.length)).then(m=>m||Response.error())))}
     return}
-  e.respondWith(caches.match(r,{ignoreSearch:true}).then(m=>m||fetch(r)))});
+  // набор для PDF плана (pdf/): после первой загрузки сохраняем, чтобы PDF собирался и без сети
+  e.respondWith(caches.match(r,{ignoreSearch:true}).then(m=>m||fetch(r).then(res=>{if(res&&res.ok&&u.pathname.startsWith(BASE+'pdf/')){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res})))});

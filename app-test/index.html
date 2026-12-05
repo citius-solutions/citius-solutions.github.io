@@ -2410,7 +2410,7 @@ Object.keys(SCR).forEach(id=>{const s=SCR[id];const d=Object.getOwnPropertyDescr
 {const sh=show;show=function(id,keep){const r=sh.apply(this,arguments);if(id==='sec'){const n=document.getElementById('next');if(n&&n.textContent==='Этап готов')n.textContent='Мой путь'}return r}}
 
 // ===== (43) 18.11 №24: переход целиком (заголовок и содержимое вместе), версия Аппа, самообновление устаревшей копии, «К этапам» на экране заявки
-var APPV='05.12.2026 11:26';
+var APPV='05.12.2026 11:30';
 function errLine(e){return `<div class="hint errl" style="margin:0 0 8px">Полный вид не открылся, показан простой. Сбой: ${hq(String(e&&e.message||e).slice(0,140))} · версия ${APPV}. Ответы сохранены.</div>`}
 function verLine(){return `<div class="hint ver" style="margin:-4px 2px 8px;font-size:12px">Версия Аппа: ${APPV}</div>`}
 {const pb=SCR.path.b;SCR.path.b=function(){const h=pb.apply(this,arguments);const k=h.indexOf('<div class="setlink">');if(k<0)return h.includes('class="hint ver"')?h:verLine()+h;const e=h.indexOf('</div>',h.indexOf('</a>',k))+6;return h.slice(0,e)+verLine()+h.slice(e)}}
@@ -3078,7 +3078,7 @@ function adrPick(d){const w=d.closest('.loc'),el=w.querySelector('.locin'),k=w.d
 {const lk=locKey;locKey=function(e,el){const box=el.parentNode.querySelector('.locs');const I=[...box.querySelectorAll('.locsug')];if(e.key==='Enter'&&I.length){const n=I.findIndex(x=>x.classList.contains('on'));const d=I[Math.max(0,n)];if(d&&d.dataset.t!=null){e.preventDefault();adrPick(d);return}}return lk.apply(this,arguments)}}
 // ---------- n29 · ОЦЕНКА: рыночная цена — только по похожим объявлениям (или ориентир по району СПб); желаемая цена — отдельно, со сравнением
 // Ориентир по району СПб: средняя цена предложения квартир на вторичном рынке, руб./м², на 01.11.2026 — juryst.ru/analytic.html (страница открыта 23.11.2026)
-const SPBPPM={src:'juryst.ru',url:'http://www.juryst.ru/analytic.html',date:'01.11.2026',
+const SPBPPM={src:'juryst.ru',url:'https://www.juryst.ru/analytic.html',date:'01.11.2026',
  d:{'Адмиралтейский':296207,'Василеостровский':309502,'Выборгский':233202,'Калининский':228504,'Кировский':205402,'Красногвардейский':221699,'Красносельский':205196,'Московский':262907,'Невский':221999,'Петроградский':319202,'Приморский':246000,'Фрунзенский':223702,'Центральный':302304,'Колпинский':164501,'Кронштадтский':171999,'Курортный':216699,'Петродворцовый':197408,'Пушкинский':205802}};
 function dRef(j){const o=OB(j);if((o.otype||'flat')!=='flat'||sReg(j)!=='Санкт-Петербург')return null;const d=sDist(j),p=SPBPPM.d[d];const ar=arN(o.area);return p&&ar?{d,ppm:p,v:Math.round(p*ar/10000)*10000}:null}
 const r1e4=v=>Math.round(v/10000)*10000;
