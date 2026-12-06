@@ -18451,7 +18451,9 @@ try{
 function fixStepInfo(){
   try{
     const el=document.getElementById('stepinfo');if(!el)return;
-    const t=el.textContent.trim();const m=t.match(/^Этап (\d+)$/);if(!m)return;
+    const t=el.textContent.trim();
+    if(!A.goal&&/^Этап 0 из \d+ · Старт/.test(t)){el.innerHTML='<b class="stg">Старт</b><span class="stg2"> · выберите цель</span>';return}
+    const m=t.match(/^Этап (\d+)$/);if(!m)return;
     const L=STAGES.filter(function(s){return s.show()});const tot=L.length-1;
     const s=L.find(function(x){return dispNo(x.n)===+m[1]});
     let nm='';try{nm=s?String(s.t).replace(/:.*$/,'').trim():''}catch(e){}
@@ -18557,6 +18559,43 @@ wrapB('s0a',function(h){
 
 
 try{const d=Object.getOwnPropertyDescriptor(SCR.s0b,'t');if(d&&d.get&&!d.get.__p90){const g=d.get;const ng=function(){const t=g.call(this);return (t==='Ваша комната'&&A.otype==='shr')?'Ваша доля':t};ng.__p90=1;Object.defineProperty(SCR.s0b,'t',{get:ng,configurable:true})}}catch(e){L('s0bt',e)}
+
+
+wrapB('ntar',function(h){
+  h=h.replace('В других регионах суммы УПТХ другие — уточните у нотариуса.','Госпошлину за регистрацию обычно платит покупатель, реквизиты дадут в МФЦ или на Госуслугах.');
+  const r=anyReg();if(!r||r==='Санкт-Петербург')return h;
+  return h.replace('Нотариальное удостоверение договора · Санкт-Петербург','Нотариальное удостоверение договора · '+r)
+          .replace(/Услуги правового и технического характера \(УПТХ\): около 10 000 ₽/,'Услуги правового и технического характера (УПТХ): по тарифу нотариальной палаты региона (в Санкт-Петербурге около 10 000 ₽)');
+});
+
+
+// --- 16. извещение соседям (ст. 250 ГК) — только при покупке комнаты или доли
+wrapB('b6z',function(h){
+  let shareLike=false;try{shareLike=A.ltype==='room'||(typeof kBuy==='function'&&kBuy())||A.goal==='share'||(A.bo||[]).some(function(o){return o&&(o.lt==='room'||o.lt==='shr')})}catch(e){}
+  if(shareLike)return h;
+  return h.replace('Цена в соглашении и договоре — реальная, не ниже цены в извещении соседям','Цена в соглашении и договоре — реальная')
+          .replace('ст. 170, 250 ГК РФ','ст. 170 ГК РФ')
+          .replace(' Ниже цены в извещении соседям — соседи получают право оспорить продажу.','');
+});
+
+
+// --- 17. вычет покупателя: цена из бюджета/выбранного объекта, маткапитал, текст кнопки
+try{if(SCR.s10b&&!SCR.s10b.b.__p90d){const b0=SCR.s10b.b;SCR.s10b.b=function(){
+  try{if(buys()&&!A.dc_price){let v=0;try{v=(typeof p66buyVal==='function'&&+p66buyVal(0))||0}catch(e){}if(!v)try{v=+budget()||0}catch(e){}if(v>0){A.dc_price=String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');A.dc_auto=1}}}catch(e){}
+  let h=b0.apply(this,arguments);
+  try{
+    if(buys()&&!sells()){
+      h=h.replace('>Ситиус проверит, можно ли снизить налог</button>','>Ситиус поможет оформить вычет</button>');
+    }
+    h=h.replace(`oninput="A['dc_price']=this.value"`,`oninput="A['dc_price']=this.value;A.dc_auto=0"`);
+    if(A.dc_auto&&A.dc_price)h=h.replace(/(aria-label="Цена покупки жилья, ₽"[^>]*>)/,'$1<div class="hint">Подставили из вашего бюджета. Поправьте на цену из договора.</div>');
+    if(buys()&&(A.pay||[]).includes('msk')&&h.indexOf('p90msk')<0){
+      const i=h.indexOf('<div class="card"><b>Вычет покупателю:</b>');
+      const note='<div class="card" id="p90msk"><b>Маткапитал и вычет:</b> сумму материнского капитала из расходов на покупку вычитают. Вычет считают только с ваших и кредитных денег (п. 5 ст. 220 НК РФ).</div>';
+      if(i>=0)h=h.slice(0,i)+note+h.slice(i);
+    }
+  }catch(e){L('s10b',e)}
+  return h};SCR.s10b.b.__p90d=1}}catch(e){}
 
 // --- хук после каждого показа экрана
 try{
