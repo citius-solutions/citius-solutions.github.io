@@ -186,19 +186,9 @@ a{color:#f0dcb0}
 [data-theme=light] .ck.on i{background:#876832;border-color:#876832}
 [data-theme=light] .ck:focus-visible i{outline-color:#1e2f4a}
 </style>
-<script>/* тема до первой отрисовки: сохранённый выбор или настройка телефона */(function(){var p="auto";try{p=localStorage.getItem("sitius-theme")||"auto"}catch(e){}var h=new URLSearchParams(location.hash.slice(1)).get("theme");if(h==="light"||h==="dark")p=h;document.documentElement.setAttribute("data-theme",p==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):p)})();</script><!-- Yandex.Metrika counter -->
-<script type="text/javascript">
-  (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-  m[i].l=1*new Date();
-  for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
-  var go=function(){if(go.d)return;go.d=1;
-  k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)};
-  ["scroll","touchstart","mousemove","keydown","click"].forEach(function(v){m.addEventListener(v,go,{once:true,passive:true})});
-  setTimeout(go,3000)})
-  (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
-  ym(113852512, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true, webvisor:false});
-</script>
-<!-- /Yandex.Metrika counter --></head><body><noscript><div><img src="https://mc.yandex.ru/watch/113852512" style="position:absolute; left:-9999px;" alt=""></div></noscript>
+<script>/* тема до первой отрисовки: сохранённый выбор или настройка телефона */(function(){var p="auto";try{p=localStorage.getItem("sitius-theme")||"auto"}catch(e){}var h=new URLSearchParams(location.hash.slice(1)).get("theme");if(h==="light"||h==="dark")p=h;document.documentElement.setAttribute("data-theme",p==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):p)})();</script><!-- Окно о cookie; Яндекс Метрика (113852512) запускается только после согласия, Вебвизор выключен -->
+<script src="/assets/js/cookie.js?v=2" defer></script>
+</head><body>
 <div id="phone">
  <div id="splash" role="button" tabindex="0" aria-label="Ситиус Недвижимость · Где богатство обретает уют · Сделка без агента · Сами — но не в одиночку. Нажмите, чтобы начать"><div class="sp-in"><svg width="128" height="128" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="spg" gradientUnits="userSpaceOnUse" x1="20" y1="10" x2="180" y2="190"><stop offset="0" stop-color="#fbf8f1"/><stop offset=".18" stop-color="#d4b57e"/><stop offset=".55" stop-color="#c9a46a"/><stop offset="1" stop-color="#a8844a"/></linearGradient></defs><circle cx="100" cy="100" r="93" fill="none" stroke="url(#spg)" stroke-width="2.6"/><text x="74" y="153" font-family="Playfair Display" font-weight="480" font-size="150" fill="url(#spg)" text-anchor="middle">С</text><text x="127" y="134" font-family="Playfair Display" font-weight="480" font-size="94" fill="url(#spg)" text-anchor="middle">Н</text></svg><div class="sp-brand sp-gold">СИТИУС</div><div class="sp-sub sp-gold">НЕДВИЖИМОСТЬ</div><div class="sp-slogan">Где богатство обретает уют</div><div class="sp-line"></div><div class="sp-title">Сделка<br>без агента</div><div class="sp-tag">Сами — но не в одиночку</div><div class="sp-tap">Нажмите, чтобы начать сразу</div></div><div class="sp-foot"><i></i><span>ПРИЛОЖЕНИЕ СИТИУС</span></div></div>
  <div class="top"><button id="thbtn" type="button"></button><div class="brand">СИТИУС · Сделка без агента</div><h1 id="title"></h1><div class="prog"><div id="pbar"></div></div><div class="step" id="stepinfo"></div></div>
@@ -2901,7 +2891,7 @@ const REGA_T='Архивная справка о зарегистрирован�
 
 // ===== 22.11.2026: оговорка и документы (политика, согласие, соглашение)
 {const sh1=show;show=function(id,keep){const r=sh1(id,keep);const B=$('body');if(id==='s0a'&&B&&!B.querySelector('.legalnote'))B.insertAdjacentHTML('beforeend',`<div class="hint legalnote" style="margin-top:14px">${LEGALNOTE} ${lgA(TERMSURL,'Условия пользования')} · ${lgA(PDURL,'Политика обработки данных')}</div>`);return r}}
-{const o=SCR.theme.b;SCR.theme.b=function(){return o.apply(this,arguments)+`<div class="f" style="margin-top:14px"><div class="lbl">Документы</div><div class="hint" style="margin:0 0 6px">${LEGALNOTE}</div><div class="about-c"><div><span>Условия</span>${lgA(TERMSURL,'Пользовательское соглашение')}</div><div><span>Данные</span>${lgA(PDURL,'Политика обработки персональных данных')}</div><div><span>Согласие</span>${lgA(CONSURL,'Согласие на обработку персональных данных')}</div></div></div>`}}
+{const o=SCR.theme.b;SCR.theme.b=function(){return o.apply(this,arguments)+`<div class="f" style="margin-top:14px"><div class="lbl">Документы</div><div class="hint" style="margin:0 0 6px">${LEGALNOTE}</div><div class="about-c"><div><span>Условия</span>${lgA(TERMSURL,'Пользовательское соглашение')}</div><div><span>Данные</span>${lgA(PDURL,'Политика обработки персональных данных')}</div><div><span>Согласие</span>${lgA(CONSURL,'Согласие на обработку персональных данных')}</div><div><span>Cookie</span><a href="#" onclick="if(window.csCookieOpen)csCookieOpen();return false">Настройки cookie</a></div></div></div>`}}
 
 // ===== n29 23.11.2026 BEGIN: правки по прогону продажи квартиры (адрес, звонок, ник, перенос, оценка, нотариус, площадки, итог, SMS)
 // >>> leads_client.js (генерируется insert.py из app_spec/leads_backend/client/; URL — из secrets/leads_url.txt)
