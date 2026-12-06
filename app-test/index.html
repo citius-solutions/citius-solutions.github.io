@@ -18365,7 +18365,7 @@ try{
 function capReg(r){return ['Санкт-Петербург','Ленинградская область','Москва','Московская область'].indexOf(r)>=0}
 function buyReg(){try{return typeof regB==='function'?regB():(A.reg||'')}catch(e){return A.reg||''}}
 function anyReg(){try{return sells()?sReg(0):buyReg()}catch(e){return A.reg||''}}
-function wrapB(id,f){try{if(SCR[id]&&!SCR[id].b['__p90'+id]){const b0=SCR[id].b;SCR[id].b=function(){let h=b0.apply(this,arguments);try{h=f(String(h))}catch(e){L(id,e)}return h};SCR[id].b['__p90'+id]=1}}catch(e){}}
+function wrapB(id,f){try{if(!SCR[id]||typeof SCR[id].b!=='function')return;if(!SCR[id].b.__p90fns){const b0=SCR[id].b,fns=[];SCR[id].b=function(){let h=b0.apply(this,arguments);fns.forEach(function(fn){try{h=fn(String(h))}catch(e){L(id,e)}});return h};SCR[id].b.__p90fns=fns;SCR[id].b['__p90'+id]=1}SCR[id].b.__p90fns.push(f)}catch(e){}}
 // --- 7. сроки: одни и те же цифры на «Ориентире по срокам», в «Моём пути» и в плане (по сценарию человека)
 function who90(){return A.mode==='sitius'?'sit':'diy'}
 function durN(n){try{if(typeof p76pair==='function'){const p=p76pair(n)[who90()];return spanW(p[0],p[1])}const w=WK(n);return spanW(w.d[0],w.d[1])}catch(e){return ''}}
@@ -18381,7 +18381,7 @@ function durTotal(){
 }
 // «Что впереди» на итоге — по тому же способу
 wrapB('sum',function(h){
-  try{if(A.goal==='new')return h.replace(/(Что впереди · [^<·]*· )[^<]*?(<\/div>)/,'$1'+NB_T+'$2');const t=p76sum(who90());return h.replace(/(Что впереди · [^<·]*· )[^<]*?(<\/div>)/,function(m,a,z){return a+spanW(t[0],t[1])+z})}catch(e){return h}
+  try{if(A.goal==='new')return h.replace(/(Что впереди · [^<·]*· )[^<]*?(<\/div>)/,'$1'+nbT()+'$2');const t=p76sum(who90());return h.replace(/(Что впереди · [^<·]*· )[^<]*?(<\/div>)/,function(m,a,z){return a+spanW(t[0],t[1])+z})}catch(e){return h}
 });
 try{
   if(SCR.s0d&&!SCR.s0d.b.__p90){
@@ -18532,17 +18532,130 @@ try{if(SCR.sec&&!SCR.sec.b.__p90h){const b0=SCR.sec.b;SCR.sec.b=function(){
 };SCR.sec.b.__p90h=1}}catch(e){L('sec',e)}
 
 
-// --- 13. новостройка: срок до ДДУ, ключи — по сроку сдачи
-const NB_T='до договора 4–6 недель, ключи — по сроку сдачи дома в ДДУ';
+// --- 13. новостройка: ввод дома и передача ключей по ДДУ — разные даты
 function isNew90(){return A.goal==='new'}
-wrapB('s0d',function(h){return isNew90()?h.replace(/ориентир \d+–\d+ мес\./,'ориентир: '+NB_T):h});
-try{if(typeof planSections==='function'&&!planSections.__p90n){const ps2=planSections;planSections=function(){const S=ps2.apply(this,arguments);try{if(isNew90()){const x=S.find(function(s){return s.h==='Этапы и сроки'});if(x&&Array.isArray(x.p39foot))x.p39foot=x.p39foot.map(function(f){return /^Всего обычно/.test(f)?'До подписания ДДУ обычно 4–6 недель, ключи — по сроку сдачи дома в договоре':f})}}catch(e){L('plann',e)}return S};planSections.__p90n=1;planSections.__p90=1;try{window.planSections=planSections}catch(e){}}}catch(e){}
+function nbObj(){try{if(typeof A!=='object'||!A)return {};if(!A.nbobj||typeof A.nbobj!=='object')A.nbobj={};return A.nbobj}catch(e){return {}}}
+function nbParse(d){if(!d)return null;const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return null;const x=new Date(+m[1],+m[2]-1,+m[3]);return isNaN(+x)?null:x}
+function nbIso(x){const p=function(n){return ('0'+n).slice(-2)};return x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate())}
+function nbFmt(d){const x=nbParse(d);if(!x)return '';const p=function(n){return ('0'+n).slice(-2)};return p(x.getDate())+'.'+p(x.getMonth()+1)+'.'+x.getFullYear()}
+function nbAddMonths(iso,n){const x=nbParse(iso);if(!x)return '';const day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+n);const last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();x.setDate(Math.min(day,last));return nbIso(x)}
+function nbKeyLine(){
+  const o=nbObj(),k=o.keyDate,c=o.inDate;
+  if(k)return {
+    short:'ключи '+nbFmt(k),
+    long:'ключи по ДДУ — '+nbFmt(k),
+    wait:'до передачи квартиры '+nbFmt(k),
+    hint:'Срок передачи квартиры по акту приёма-передачи указан в ДДУ: '+nbFmt(k)+'. Это не дата ввода дома в эксплуатацию.'
+  };
+  if(c){
+    const to=nbAddMonths(c,6);
+    return {
+      short:'ключи '+nbFmt(c)+' – '+nbFmt(to),
+      long:'ключи — с ввода дома '+nbFmt(c)+' до '+nbFmt(to),
+      wait:'с ввода дома '+nbFmt(c)+' до '+nbFmt(to),
+      hint:'Точная дата передачи квартиры по акту приёма-передачи — в ДДУ. Обычно это срок до 6 месяцев после ввода дома в эксплуатацию, реже раньше.'
+    };
+  }
+  return {
+    short:'ключи — по сроку передачи в ДДУ',
+    long:'ключи — по сроку передачи квартиры в ДДУ, обычно до 6 месяцев после ввода дома',
+    wait:'по сроку передачи в ДДУ, обычно до 6 месяцев после ввода дома',
+    hint:'Ввод дома в эксплуатацию и передача квартиры по акту приёма-передачи — разные даты. Ключи выдают при передаче. Точный срок — в ДДУ, обычно до 6 месяцев после ввода дома, реже раньше.'
+  };
+}
+function nbT(){return 'до договора 4–6 недель, '+nbKeyLine().long}
+function nbPlanFoot(){return 'До подписания ДДУ обычно 4–6 недель, '+nbKeyLine().long}
+function nbWaitW(){return nbKeyLine().wait}
+function nbDatesHtml(){
+  const o=nbObj();
+  let warn='';
+  if(o.inDate&&o.keyDate&&nbParse(o.inDate)&&nbParse(o.keyDate)&&nbParse(o.keyDate)<nbParse(o.inDate))
+    warn='<div class="hint">Срок передачи обычно не раньше ввода дома. Сверьте даты с договором.</div>';
+  return '<div class="p90-nbdates" style="margin-top:10px">'+
+    '<div class="lbl">Плановый срок ввода дома в эксплуатацию</div>'+
+    '<input type="date" aria-label="Плановый срок ввода дома в эксплуатацию" value="'+(o.inDate||'')+'" onchange="p52set(\'inDate\',this.value);try{show(cur,true)}catch(e){}">'+
+    '<div class="hint">Из проектной декларации или карточки дома на наш.дом.рф. Это готовность дома, не дата ключей.</div>'+
+    '<div class="lbl" style="margin-top:8px">Срок передачи квартиры по ДДУ</div>'+
+    '<input type="date" aria-label="Срок передачи квартиры по ДДУ" value="'+(o.keyDate||'')+'" onchange="p52set(\'keyDate\',this.value);try{show(cur,true)}catch(e){}">'+
+    '<div class="hint">Когда по договору застройщик передаёт квартиру по акту приёма-передачи и выдаёт ключи. Это другая дата, чем ввод дома: обычно срок до 6 месяцев после ввода, реже раньше.</div>'+
+    warn+'</div>';
+}
+function nbApplyStageW(){
+  try{
+    if(!isNew90()||typeof STAGES==='undefined')return;
+    const k=nbKeyLine();
+    STAGES.forEach(function(s){if(s&&s.n===25)s.w=k.wait});
+  }catch(e){}
+}
+function nbInjectForm(h){
+  if(!isNew90()||h.indexOf('p90-nbdates')>=0)return h;
+  if(!/<div class="p52-range">/.test(h))return h;
+  return h.replace(/(<div class="p52-range">[\s\S]*?<\/div>)/,function(m){return m+nbDatesHtml()});
+}
+function nbInjectSum(h){
+  if(!isNew90()||h.indexOf('p90-nbsum')>=0)return h;
+  const o=nbObj(),bits=[];if(o.inDate)bits.push('Ввод дома: '+nbFmt(o.inDate));if(o.keyDate)bits.push('Передача квартиры по ДДУ: '+nbFmt(o.keyDate));
+  if(!bits.length)return h;
+  const line='<div class="p52-lead" id="p90-nbsum">'+bits.join(' · ')+'</div>';
+  if(/class="card p52-objsum"/.test(h))return h.replace(/(<div class="card p52-objsum">[\s\S]*?)(<\/div>)/,function(m,a,z){return a+line+z});
+  return h;
+}
+wrapB('nn2',nbInjectForm);
+['nn3','nn4','nn5','nn6','nn7','nn8'].forEach(function(id){wrapB(id,nbInjectSum)});
+function nbFixWorkDom(){
+  try{
+    if(cur!=='work'||!isNew90())return;
+    const k=nbKeyLine();
+    document.querySelectorAll('#body th').forEach(function(th){
+      if(th.textContent.trim()!=='Срок до ключей')return;
+      const tds=th.parentElement.querySelectorAll('td');
+      if(tds[0])tds[0].textContent=k.short;
+      if(tds[1])tds[1].textContent=k.short;
+    });
+    document.querySelectorAll('#body .p74-row').forEach(function(row){
+      if(!/Ожидание дома/.test(row.textContent))return;
+      row.querySelectorAll('.p74-diy, .p74-sit').forEach(function(s){s.textContent=k.wait});
+    });
+  }catch(e){}
+}
+wrapB('s0d',function(h){
+  if(!isNew90())return h;
+  h=h.replace(/ориентир:?\s*(?:до договора[^<]*|до ключей[^<]*|\d+–\d+ мес\.)/,'ориентир: '+nbT());
+  h=h.replace(/(<span style="flex:3">\d+\. Ожидание дома<\/span><span class="mut"[^>]*>)([^<]*)(<\/span>)/,function(m,a,c,z){return a+nbWaitW()+z});
+  return h;
+});
+try{if(typeof planSections==='function'&&!planSections.__p90n){const ps2=planSections;planSections=function(){const S=ps2.apply(this,arguments);try{if(isNew90()){const x=S.find(function(s){return s.h==='Этапы и сроки'});if(x){if(x.rows)x.rows=x.rows.map(function(r){if(!/Ожидание дома/.test(String(r[0]||'')))return r;const out=r.slice();const rest=/\s·\sготово/.test(String(r[1]||''))?' · готово':'';out[1]=nbWaitW()+rest;return out});if(Array.isArray(x.p39foot))x.p39foot=x.p39foot.map(function(f){return /^Всего обычно|^До подписания ДДУ/.test(f)?nbPlanFoot():f});else x.note=(x.note?x.note+' ':'')+nbPlanFoot()}
+  const pay=S.find(function(s){return s.h==='Как пройдут расчёты'});
+  if(pay)pay.text='Бронь, ДДУ и эскроу — на этапе «Бронь, подписание, регистрация, оплата»: условия брони (срок, стоимость, возврат), договор долевого участия и счёт эскроу в банке. Застройщик получит деньги с эскроу после ввода дома в эксплуатацию. Ключи выдают при передаче квартиры по акту приёма-передачи: срок этой передачи указан в ДДУ и не совпадает с датой ввода дома. Приёмка — на этапе «Приёмка квартиры»: перечень недостатков письменно; при существенных недостатках акт до устранения можно не подписывать. Коды из SMS, «Госключа» и банка не называйте никому.';
+}}catch(e){L('plann',e)}return S};planSections.__p90n=1;planSections.__p90=1;try{window.planSections=planSections}catch(e){}}}catch(e){}
+wrapB('work',function(h){
+  if(!isNew90())return h;
+  const t=nbKeyLine();
+  h=h.replace(/(<tr><th scope="row">Срок до ключей<\/th>)<td>[^<]*<\/td><td>[^<]*<\/td><\/tr>/,'$1<td colspan="2" style="text-align:right">'+t.short+'</td></tr>');
+  h=h.replace(/(Срок до ключей<\/span><span class="mut p74-diy">)[^<]*(<\/span><span class="mut p74-sit">)[^<]*/,'$1'+t.short+'$2'+t.short);
+  h=h.replace(/(>5\. Ожидание дома[\s\S]{0,400}?p74-sit">)([^<]*)/g,function(m,a){return a+nbWaitW()});
+  return h;
+});
+wrapB('nn5',function(h){
+  if(!isNew90())return h;
+  const k=nbKeyLine();
+  const card='<div class="card"><b>Когда ключи.</b> '+k.hint+' Неустойка за просрочку считается от срока передачи квартиры в ДДУ, а не от даты ввода дома.</div>';
+  if(h.indexOf('Когда ключи')>=0)return h;
+  const i=h.indexOf('<div class="card"><b>Если срок переносят.');
+  return i>=0?h.slice(0,i)+card+h.slice(i):h+card;
+});
+wrapB('nn8',function(h){
+  return h.replace('право на вычет появляется с даты передаточного акта','право на вычет появляется с даты передаточного акта, а не с даты ввода дома в эксплуатацию');
+});
+wrapB('nb2',function(h){
+  return h.replace('Ключи — только после ввода дома и передаточного акта; срок в ДДУ, переносы возможны.','Ключи выдают при передаче квартиры по акту приёма-передачи. Срок этой передачи указан в ДДУ и не совпадает с датой ввода дома в эксплуатацию: обычно это срок до 6 месяцев после ввода, реже раньше. Переносы возможны.');
+});
+
 wrapB('sec',function(h){
   if(!isNew90())return h;
   const note='<div class="card"><b>Новостройка по ДДУ:</b> продавец — застройщик. Проверка дома и застройщика — на этапе «Застройщик и дом» (наш.дом.рф, ЕГРЮЛ, суды и банкротство). Выписки ЕГРН ниже понадобятся, если покупаете готовую квартиру у собственника.</div>';
   const i=h.indexOf('<div');return i>=0?h.slice(0,i)+note+h.slice(i):note+h;
 });
-
 
 // --- 14. заявки: досылка, как только появился интернет (не только при следующем открытии)
 try{window.addEventListener('online',function(){setTimeout(function(){try{leadRetry()}catch(e){}},1500)})}catch(e){}
@@ -18602,7 +18715,7 @@ try{
   const sh=show;
   show=function(){
     const r=sh.apply(this,arguments);
-    try{fixStepInfo();s1cEmpty();placeIp();dropFreeNote();setTimeout(function(){placeIp();dropFreeNote()},0);setTimeout(dropFreeNote,80)}catch(e){}
+    try{nbApplyStageW();fixStepInfo();s1cEmpty();placeIp();dropFreeNote();nbFixWorkDom();setTimeout(function(){placeIp();dropFreeNote();nbFixWorkDom()},0);setTimeout(function(){dropFreeNote();nbFixWorkDom()},80)}catch(e){}
     return r;
   };
   window.show=show;
@@ -18611,7 +18724,7 @@ try{
   const st=document.createElement('style');
   st.textContent='@media (min-width:1100px) and (min-height:821px){#c19-main{flex:1 1 auto!important;width:auto!important;max-width:780px!important}}'
    +'.card.agx summary,.c19-agxsum summary{color:#7a5a24}'
-   +'.p90-ip .btn{margin-top:8px}';
+   +'.p90-ip .btn{margin-top:8px}.p90-nbdates input[type=date]{width:100%;max-width:100%;box-sizing:border-box;margin:4px 0}';
   document.head.appendChild(st);
 }catch(e){}
 })();
