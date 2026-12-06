@@ -654,6 +654,13 @@ p { margin: 0 0 1rem; }
 .form textarea { min-height: 120px; resize: vertical; }
 .form__hint { font-size: 0.82rem; color: var(--muted); margin: 0; }
 .form__actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.25rem; }
+.form__hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+.form__consent { display:flex; align-items:flex-start; gap:0.6rem; font-weight:500; line-height:1.45; }
+.form__consent input[type="checkbox"] { width:auto; margin-top:0.2rem; accent-color: var(--gold-deep); flex:none; }
+.form__status { font-size:0.9rem; line-height:1.45; padding:0.7rem 0.85rem; border-radius:12px; }
+.form__status.is-ok { background: rgba(31,79,74,.08); color: var(--teal); }
+.form__status.is-err { background: rgba(42,63,95,.06); color: var(--dusk); }
+
 .cta-line {
   margin-top: 1.25rem;
   font-family: var(--font-serif);

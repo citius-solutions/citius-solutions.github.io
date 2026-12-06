@@ -27,17 +27,62 @@
   if (form) {
     form.addEventListener("submit", (e) => {
       e.preventDefault();
+      const status = document.getElementById("contact-form-status");
+      const show = (ok, text) => {
+        if (!status) return;
+        status.hidden = false;
+        status.className = "form__status " + (ok ? "is-ok" : "is-err");
+        status.textContent = text;
+      };
+      if (form.company && form.company.value) { show(true, "Сообщение принято. Мы свяжемся с вами."); return; }
+      if (!form.consent || !form.consent.checked) {
+        show(false, "Чтобы отправить сообщение, отметьте согласие на обработку данных.");
+        return;
+      }
       const name = (form.name.value || "").trim();
       const reach = (form.reach.value || "").trim();
       const message = (form.message.value || "").trim();
-      const lines = [
-        "Здравствуйте! Пишу с сайта Ситиус Недвижимость.",
-        name ? "Имя: " + name : "",
-        reach ? "Связь: " + reach : "",
-        message ? "Задача: " + message : "",
-      ].filter(Boolean);
-      const text = encodeURIComponent(lines.join("\n"));
-      window.open("https://t.me/citiusrealty?text=" + text, "_blank", "noopener,noreferrer");
+      if (!reach) { show(false, "Укажите телефон или мессенджер, чтобы мы могли связаться."); return; }
+      const phone = /^[+\d][\d\s()-]{9,}$/.test(reach) ? reach : "";
+      const handle = !phone && reach ? reach : "";
+      const body = {
+        kind: "contact",
+        name: name,
+        phone: phone,
+        contact: phone ? "call" : "site",
+        handle: handle,
+        ctx: message || "форма на главной странице сайта",
+        summary: [
+          ["Откуда", "форма «Коротко о задаче» на главной странице сайта"],
+          ["Как связаться", reach],
+          message ? ["Задача", message] : null
+        ].filter(Boolean),
+        page: "/",
+        app: "site",
+        sentAt: new Date().toISOString(),
+        ua: navigator.userAgent || ""
+      };
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const t = ctl && setTimeout(function () { ctl.abort(); }, 15000);
+      fetch("https://functions.yandexcloud.net/d4er32saq4116ddr72n3", {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(body),
+        signal: ctl && ctl.signal
+      }).then(function (r) { return r.json(); }).then(function (r) {
+        if (t) clearTimeout(t);
+        if (r && r.ok) {
+          show(true, "Сообщение принято. Мы свяжемся с вами.");
+          form.reset();
+        } else {
+          show(false, "Не получилось отправить. Позвоните: +7 921 572-50-85 или напишите на citius.solutions.inn@yandex.ru");
+        }
+      }).catch(function () {
+        if (t) clearTimeout(t);
+        show(false, "Не получилось отправить. Позвоните: +7 921 572-50-85 или напишите на citius.solutions.inn@yandex.ru");
+      }).finally(function () { if (btn) btn.disabled = false; });
     });
   }
 
