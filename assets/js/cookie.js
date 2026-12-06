@@ -1,6 +1,7 @@
 /* Окно о cookie и Яндекс Метрика (счётчик 113852512) — запускается только после «Принять». Вебвизор выключен. */
 (function () {
   var MID = 113852512, KEY = 'cs-cookie-consent';
+  var APP = /^\/app-test\//.test(location.pathname); // страницы Аппа: тот же счётчик и то же согласие (общий localStorage домена)
   function get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
   function loadMetrika() {
@@ -25,7 +26,7 @@
   var css = '.cs-ck{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483000;width:min(640px,calc(100% - 24px));box-sizing:border-box;background:#fbf8f1;color:#243248;border:1px solid rgba(168,132,74,.55);border-radius:16px;box-shadow:0 18px 50px rgba(30,47,74,.22);padding:16px 18px;font:14px/1.5 var(--font-sans,Montserrat,system-ui,-apple-system,"Segoe UI",sans-serif)}' +
     '.cs-ck__t{margin:0 0 4px;font:600 16px/1.3 var(--font-serif,"Playfair Display",Georgia,serif);color:#1e2f4a}' +
     '.cs-ck p{margin:0 0 10px;color:#3d5578}' +
-    '.cs-ck details{margin:0 0 12px;font-size:12.5px;color:#5c6b7e}.cs-ck summary{cursor:pointer;color:#a8844a;font-weight:600}' +
+    '.cs-ck a{color:#8a6a35}.cs-ck details{margin:0 0 12px;font-size:12.5px;color:#5c6b7e}.cs-ck summary{cursor:pointer;color:#a8844a;font-weight:600}' +
     '.cs-ck details p{margin:6px 0 0;color:#5c6b7e}' +
     '.cs-ck__b{display:flex;gap:10px;flex-wrap:wrap}' +
     '.cs-ck button{font:600 14px/1 inherit;font-family:inherit;border-radius:999px;padding:11px 22px;cursor:pointer;border:1px solid #a8844a;min-height:42px}' +
@@ -38,8 +39,8 @@
     if (document.getElementById('cs-ck')) return; style();
     var b = document.createElement('div'); b.id = 'cs-ck'; b.className = 'cs-ck'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Cookie и Яндекс Метрика');
     b.innerHTML = '<p class="cs-ck__t">Файлы cookie и статистика</p>' +
-      '<p>Сайт использует Яндекс Метрику, чтобы считать посещения и улучшать страницы. Пока вы не нажмёте «Принять», счётчик не запускается. Сайт работает одинаково в любом случае.</p>' +
-      '<details><summary>Полный текст согласия</summary><p>Нажимая «Принять», я даю Жарову Иннокентию Сергеевичу (Ситиус Недвижимость, citius.solutions.inn@yandex.ru) согласие на обработку сведений, собираемых сервисом Яндекс Метрика (ООО «ЯНДЕКС», по поручению оператора): IP-адреса, файлов cookie и идентификаторов, сведений о браузере и устройстве, адресов страниц, переходов, кликов и времени посещения. Цель — статистика посещений и улучшение Сайта. Действия: сбор, запись, накопление, хранение, использование, передача ООО «ЯНДЕКС», удаление. Данные хранятся в Российской Федерации. Согласие действует до его отзыва. Отозвать его можно кнопкой «Настройки cookie» внизу страницы, удалением cookie в браузере или письмом на citius.solutions.inn@yandex.ru. Если не принять, Сайт работает без Метрики.</p></details>' +
+      '<p>' + (APP ? 'Сайт и Приложение используют' : 'Сайт использует') + ' Яндекс Метрику, чтобы считать посещения и улучшать ' + (APP ? 'страницы и Приложение' : 'страницы') + '. Пока вы не нажмёте «Принять», счётчик не запускается. ' + (APP ? 'Приложение работает' : 'Сайт работает') + ' одинаково в любом случае. <a href="/app-test/privacy.html" target="_blank" rel="noopener">Политика обработки данных</a></p>' +
+      '<details><summary>Полный текст согласия</summary><p>Нажимая «Принять», я даю Жарову Иннокентию Сергеевичу (Ситиус Недвижимость, citius.solutions.inn@yandex.ru) согласие на обработку сведений, собираемых сервисом Яндекс Метрика (ООО «ЯНДЕКС», по поручению оператора): IP-адреса, файлов cookie и идентификаторов, сведений о браузере и устройстве, адресов страниц, переходов, кликов и времени посещения. Цель — статистика посещений и улучшение Сайта и Приложения. Действия: сбор, запись, накопление, хранение, использование, передача ООО «ЯНДЕКС», удаление. Данные хранятся в Российской Федерации. Согласие действует до его отзыва. Отозвать его можно кнопкой «Настройки cookie» ' + (APP ? 'в разделе «Документы» настроек Приложения' : 'внизу страницы') + ', удалением cookie в браузере или письмом на citius.solutions.inn@yandex.ru. Если не принять, Сайт и Приложение работают без Метрики.</p></details>' +
       '<div class="cs-ck__b"><button type="button" class="cs-ck__y">Принять</button><button type="button" class="cs-ck__n">Отказаться</button></div>';
     document.body.appendChild(b);
     b.querySelector('.cs-ck__y').onclick = function () { set('yes'); close(); loadMetrika(); };
@@ -50,6 +51,7 @@
     var a = document.createElement('button'); a.type = 'button'; a.id = 'cs-set'; a.className = 'cs-set'; a.textContent = 'Настройки cookie'; a.onclick = show;
     (f.querySelector('.footer-links') || f).appendChild(a);
   }
+  window.csCookieOpen = show;
   function init() { var v = get(); if (v === 'yes') loadMetrika(); else if (v !== 'no') show(); link(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
