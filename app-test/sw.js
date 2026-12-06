@@ -1,5 +1,5 @@
 // Ситиус · Сделка без агента — работа без интернета. Версия кэша меняется при каждой публикации.
-const V='sitius-app-75376a5c3817';
+const V='sitius-app-4929e38c5700';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const DOCS=['privacy.html','consent.html','terms.html']; // документы читаются и без сети; не обязательны для установки
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'}))).then(()=>Promise.all(DOCS.map(d=>c.add(new Request('./'+d,{cache:'reload'})).catch(()=>{}))))).then(()=>self.skipWaiting()))});
