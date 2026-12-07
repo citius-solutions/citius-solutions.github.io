@@ -10,7 +10,7 @@
   var TG = 'https://t.me/citiusrealty';
   var MAX = 'https://max.ru/channel_citiusrealty';
   var MAIL = 'citius.solutions.inn@yandex.ru';
-  var PRIVACY = '/app-test/privacy.html';
+  var PRIVACY = '/app/privacy.html';
 
   var OBJ = ['Квартира', 'Комната', 'Дом', 'Дача', 'Доля'];
   var CITY = ['Санкт-Петербург', 'Ленинградская область', 'Москва', 'Другой город'];
@@ -165,7 +165,7 @@
       answers: answers,
       comment: comment,
       sentAt: new Date().toISOString(),
-      app: 'app-test'
+      app: 'app'
     };
     if (utm.utm_source) lead.utm_source = utm.utm_source;
     if (utm.utm_campaign) lead.utm_campaign = utm.utm_campaign;
@@ -664,7 +664,7 @@
   function sendLeadCompat(lead) {
     if (typeof sendLead === 'function') return sendLead(lead);
     var url = leadsUrl();
-    var body = Object.assign({ sentAt: new Date().toISOString(), ua: (root.navigator && navigator.userAgent) || '', app: 'app-test' }, lead);
+    var body = Object.assign({ sentAt: new Date().toISOString(), ua: (root.navigator && navigator.userAgent) || '', app: 'app' }, lead);
     if (!url) return Promise.resolve({ ok: false, err: 'no_url' });
     var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var tm = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
@@ -734,7 +734,7 @@
 
   function checkPrivacy() {
     if (privacyLive !== null) return Promise.resolve(privacyLive);
-    /* политика на app-test пока черновик и может быть не выложена — ссылку показываем только если страница открывается */
+    /* ссылку на политику показываем только если страница открывается */
     return fetch(PRIVACY, { method: 'GET', cache: 'no-store' }).then(function (r) {
       privacyLive = !!(r && r.ok);
       return privacyLive;

@@ -4,7 +4,7 @@ const LEADS_URL='https://functions.yandexcloud.net/d4er32saq4116ddr72n3';
 const LEADS_Q='sitius-leadq';
 // Возвращает Promise<{ok:boolean,id?:string}>. Запрос — text/plain, чтобы не было CORS preflight.
 function sendLead(lead){
- const body=Object.assign({sentAt:new Date().toISOString(),page:typeof cur!=='undefined'?cur:'',ua:navigator.userAgent,app:'app-test'},lead);
+ const body=Object.assign({sentAt:new Date().toISOString(),page:typeof cur!=='undefined'?cur:'',ua:navigator.userAgent,app:'app'},lead);
  if(!LEADS_URL)return Promise.resolve({ok:false,err:'no_url'});
  const ctl=typeof AbortController!=='undefined'?new AbortController():null,tm=setTimeout(()=>ctl&&ctl.abort(),15000);
  return fetch(LEADS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow',signal:ctl&&ctl.signal})

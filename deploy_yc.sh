@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Публикация сайта (и Аппа /app-test/) в Yandex Object Storage.
+# Публикация сайта (и Аппа /app/) в Yandex Object Storage.
 # Использование: ./deploy_yc.sh staging   → бакет citius-site-staging (https://citius-site-staging.website.yandexcloud.net)
 #                ./deploy_yc.sh prod      → бакет www.citius-solution.ru (основной сайт после переключения DNS)
 # Публикуется ровно то, что закоммичено (HEAD), как на GitHub Pages. Незакоммиченные файлы не уходят.
